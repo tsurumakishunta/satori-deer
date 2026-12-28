@@ -1,80 +1,127 @@
 import * as T from 'three';
 
-// Elliptical sections describe a sika's spine, neck and lower limbs in the bind pose.
-// A compact surface net joins these profiles once at load time. All three deer share it.
-// Short, broad proportions keep the feet readable even on a narrow screen.
-export const pivot = new T.Vector3(-0.354, 0.865, 0);
-export const headCenter = new T.Vector3(-0.536, 1.354, 0);
+// Section coordinates share the 1536 × 1024 summer coat atlas. The animal faces -X.
+// Each row gives the distance along the bone, center, and two elliptical radii.
+// Limbs also have an offset from the sagittal plane and their own atlas center.
+export const origin = 820,
+  ground = 1002,
+  scale = 1 / 620;
 const torso = [
-  [-0.648, 0.779, 0.009, 0.01],
-  [-0.624, 0.777, 0.131, 0.119],
-  [-0.569, 0.772, 0.218, 0.204],
-  [-0.479, 0.766, 0.292, 0.264],
-  [-0.365, 0.762, 0.337, 0.292],
-  [-0.224, 0.749, 0.358, 0.312],
-  [-0.062, 0.732, 0.359, 0.322],
-  [0.074, 0.733, 0.348, 0.323],
-  [0.198, 0.753, 0.345, 0.316],
-  [0.31, 0.772, 0.346, 0.32],
-  [0.419, 0.774, 0.326, 0.305],
-  [0.529, 0.777, 0.282, 0.259],
-  [0.616, 0.78, 0.211, 0.187],
-  [0.669, 0.781, 0.136, 0.112],
-  [0.693, 0.793, 0.007, 0.006],
+  [419, 412, 4, 4],
+  [437, 420, 57, 48],
+  [470, 428, 102, 79],
+  [502, 437, 131, 98],
+  [536, 439, 144, 111],
+  [580, 435, 150, 115],
+  [633, 430, 155, 120],
+  [688, 434, 154, 127],
+  [754, 436, 154, 132],
+  [834, 432, 162, 132],
+  [892, 424, 165, 127],
+  [957, 409, 155, 111],
+  [1009, 397, 151, 111],
+  [1074, 390, 155, 126],
+  [1128, 386, 145, 123],
+  [1173, 382, 127, 108],
+  [1214, 379, 102, 83],
+  [1240, 373, 75, 61],
+  [1254, 368, 43, 38],
+  [1261, 364, 4, 4],
 ];
 const throat = [
-  [0.655, -0.37, 0.048, 0.061],
-  [0.778, -0.397, 0.216, 0.199],
-  [0.872, -0.418, 0.263, 0.247],
-  [0.979, -0.445, 0.236, 0.225],
-  [1.072, -0.47, 0.21, 0.194],
-  [1.188, -0.506, 0.196, 0.18],
-  [1.284, -0.525, 0.179, 0.16],
-  [1.37, -0.54, 0.134, 0.13],
-  [1.425, -0.54, 0.028, 0.02],
+  [149, 336, 5, 6],
+  [169, 340, 33, 32],
+  [192, 344, 48, 44],
+  [226, 355, 57, 53],
+  [260, 366, 68, 61],
+  [286, 387, 82, 75],
+  [318, 415, 96, 83],
+  [364, 446, 108, 93],
+  [395, 474, 115, 100],
+  [435, 508, 111, 105],
+  [481, 538, 94, 98],
+  [534, 557, 73, 68],
+  [570, 571, 22, 26],
+  [576, 574, 4, 4],
 ];
-export const foreX = (s) => (s > 0 ? -0.456 : -0.315);
-export const hindX = (s) => (s > 0 ? 0.52 : 0.304);
-function front(s) {
-  const x = foreX(s);
+function foreleg(side) {
+  const far = side < 0,
+    start = side * 76;
   return [
-    [0.046, x, 0.029, 0.03, s * 0.18],
-    [0.085, x, 0.072, 0.072, s * 0.18],
-    [0.15, x, 0.076, 0.073, s * 0.18],
-    [0.235, mix(x, -0.393, 0.23), 0.078, 0.075, s * 0.182],
-    [0.33, mix(x, -0.393, 0.43), 0.087, 0.081, s * 0.184],
-    [0.446, mix(x, -0.393, 0.72), 0.11, 0.097, s * 0.181],
-    [0.566, -0.397, 0.144, 0.117, s * 0.176],
-    [0.714, -0.373, 0.172, 0.134, s * 0.158],
-    [0.83, -0.362, 0.135, 0.102, s * 0.138],
-    [0.947, -0.344, 0.02, 0.012, s * 0.12],
+    [328, 593, 6, 5, start],
+    [366, 594, 54, 28, start],
+    [418, 589, 80, 50, start],
+    [480, 590, 79, 57, start],
+    [535, 600, 64, 51, start],
+    [590, 597, 48, 38, start, 607],
+    [636, far ? 615 : 587, 37, 31, start, 602],
+    [686, far ? 625 : 577, 28, 26, start, 598],
+    [722, far ? 631 : 569, 27, 25, start, 594],
+    [746, far ? 633 : 567, 27, 24, start, 592],
+    [781, far ? 638 : 564, 20, 19, start, 590],
+    [850, far ? 645 : 556, 17, 16, start, 587],
+    [905, far ? 650 : 550, 18, 17, start, 585],
+    [936, far ? 650 : 547, 22, 20, start, 582],
+    [952, far ? 644 : 541, 20, 19, start, 577],
+    [980, far ? 631 : 528, 19, 18, start, 571],
+    [988, far ? 627 : 524, 7, 9, start, 568],
   ];
 }
-function rear(s) {
-  const x = hindX(s);
-  return [
-    [0.045, x, 0.027, 0.026, s * 0.18],
-    [0.088, x, 0.073, 0.071, s * 0.18],
-    [0.154, x + 0.018, 0.074, 0.07, s * 0.181],
-    [0.248, x + 0.048, 0.083, 0.077, s * 0.184],
-    [0.309, x + 0.049, 0.087, 0.081, s * 0.183],
-    [0.407, mix(x, 0.373, 0.31), 0.111, 0.092, s * 0.175],
-    [0.519, mix(x, 0.307, 0.68), 0.151, 0.113, s * 0.172],
-    [0.615, 0.344, 0.206, 0.148, s * 0.169],
-    [0.747, 0.377, 0.233, 0.167, s * 0.15],
-    [0.868, 0.383, 0.213, 0.145, s * 0.15],
-    [0.977, 0.38, 0.13, 0.085, s * 0.135],
-    [1.054, 0.371, 0.019, 0.017, s * 0.126],
-  ];
-}
-const unit = 0.0175,
-  nx = 92,
-  ny = 88,
-  nz = 46,
+const nearHind = [
+  [279, 1092, 6, 8],
+  [314, 1096, 73, 46],
+  [373, 1100, 109, 65],
+  [438, 1105, 125, 74],
+  [485, 1103, 117, 71],
+  [525, 1094, 105, 65],
+  [564, 1105, 93, 61],
+  [606, 1146, 80, 50, 0, 1171],
+  [643, 1190, 63, 40, 0, 1220],
+  [674, 1228, 49, 32, 0, 1254],
+  [708, 1249, 33, 25, 0, 1266],
+  [743, 1261, 24, 21, 0, 1276],
+  [812, 1271, 19, 18, 0, 1286],
+  [891, 1283, 19, 18, 0, 1300],
+  [934, 1286, 22, 20, 0, 1304],
+  [950, 1282, 21, 19, 0, 1300],
+  [978, 1272, 19, 18, 0, 1290],
+  [989, 1267, 7, 9, 0, 1284],
+];
+const farHind = [
+  [279, 1092, 6, 8],
+  [314, 1096, 73, 46],
+  [373, 1100, 109, 65],
+  [438, 1105, 125, 74],
+  [485, 1103, 117, 71],
+  [525, 1084, 102, 65],
+  [562, 1070, 76, 60],
+  [602, 1078, 56, 48, 0, 1070],
+  [655, 1118, 43, 36, 0, 1107],
+  [692, 1142, 40, 30, 0, 1123],
+  [728, 1142, 30, 22, 0, 1124],
+  [775, 1133, 23, 20, 0, 1110],
+  [827, 1116, 20, 18, 0, 1090],
+  [898, 1091, 20, 18, 0, 1062],
+  [934, 1080, 23, 20, 0, 1044],
+  [954, 1067, 22, 19, 0, 1029],
+  [980, 1047, 19, 17, 0, 1011],
+  [988, 1041, 8, 9, 0, 1005],
+];
+const legs = [
+  foreleg(1),
+  foreleg(-1),
+  nearHind.map((r) => [...r.slice(0, 4), 83, r[5]]),
+  farHind.map((r) => [...r.slice(0, 4), -83, r[5]]),
+];
+export const hooves = legs.map((l) => [l.at(-2)[1] - origin, l.at(-2)[4]]);
+const unit = 8.25,
+  nx = 134,
+  ny = 113,
+  nz = 43,
   slice = nx * ny;
-const X = (i) => i * unit - 0.795,
-  Y = (i) => i * unit - 0.008,
-  Z = (i) => i * unit - 0.39375;
+const X = (i) => i * unit + 250,
+  Y = (i) => i * unit - 2,
+  Z = (i) => (i - 21) * unit;
 const axes = [1, nx, slice];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const mix = (a, b, f) => a + (b - a) * f;
@@ -89,7 +136,8 @@ function section(rows, t) {
     w = mix(a[3], b[3], f);
   const zz = mix(a[4] || 0, b[4] || 0, f);
   const end = Math.max(0, a[0] - t, t - b[0]);
-  return { x, r, w, zz, end };
+  const u = mix(a[5] ?? a[1], b[5] ?? b[1], f);
+  return { x, r, w, zz, end, u };
 }
 function distance(s, x, z) {
   const d = (x - s.x) / s.r,
@@ -103,12 +151,9 @@ function blend(a, b, k) {
 function field() {
   const data = new Float32Array(slice * nz);
   const spine = Array.from({ length: nx }, (_, i) => section(torso, X(i)));
-  const frontL = front(1),
-    frontR = front(-1),
-    backL = rear(1),
-    backR = rear(-1);
+  const [frontL, frontR, backL, backR] = legs;
   for (let j = 0; j < ny; j++) {
-    const y = Y(j),
+    const y = ground - Y(j),
       neck = section(throat, y);
     const fore = [section(frontL, y), section(frontR, y)],
       hind = [section(backL, y), section(backR, y)];
@@ -118,8 +163,8 @@ function field() {
       for (let i = 0; i < nx; i++) {
         const x = X(i);
         let d = distance(spine[i], y, z);
-        if (x < -0.1) d = blend(d, distance(neck, x, z), 0.117);
-        d = blend(d, distance(x < 0 ? fore[s] : hind[s], x, z), 0.088);
+        if (x < 700) d = blend(d, distance(neck, x, z), 57);
+        d = blend(d, distance(x < origin ? fore[s] : hind[s], x, z), 42);
         data[i + j * nx + k * slice] = d;
       }
     }
@@ -158,7 +203,7 @@ function surfaceNet() {
           n++;
         }
         const v = (vertices[id] = points.length / 3);
-        points.push(X(i + x / n), Y(j + y / n), Z(k + z / n));
+        points.push(X(i + x / n) - origin, Y(j + y / n), Z(k + z / n));
         for (let d = 0; d < 3; d++) {
           if (data[id] < 0 === data[id + axes[d]] < 0) continue;
           const du = axes[(d + 1) % 3],
@@ -187,38 +232,43 @@ function surfaceNet() {
     verts.array[i] = mix(points[i], adj[i] / count[Math.floor(i / 3)], 0.53);
   }
   geo.computeVertexNormals();
-  const uv = [];
+
+  const uv = [],
+    tint = [];
   for (let i = 0; i < verts.count; i++) {
-    uv.push((verts.getX(i) + 0.65) / 1.35, 0.166 + (0.883 - verts.getY(i)) * 0.54);
+    const x = verts.getX(i) + origin,
+      y = ground - verts.getY(i),
+      z = verts.getZ(i);
+    const neck = section(throat, y),
+      spine = section(torso, x);
+    // Leave a margin around the fur for the mip filters at small screen sizes.
+    let u = mix(x, 1090, 0.014),
+      v = mix(y, spine.x, 0.101);
+    const neckMask = clamp((586 - x) / 130) * clamp((546 - y) / 139);
+    const nx = neck.x + (x - neck.x) * 0.76;
+    u = mix(u, Math.max(neck.x - neck.r + 13, Math.min(neck.x + neck.r - 13, nx)), neckMask);
+    v = mix(v, Math.max(184, y + 5), neckMask);
+    if (x > 1140) u -= clamp((x - 1140) / 90) * 35;
+    if (y > 476) {
+      const leg = section(legs[(x < origin ? 0 : 2) + (z < 0 ? 1 : 0)], y);
+      const weight = clamp((y - 484) / 106) * clamp((leg.r + 32 - Math.abs(x - leg.x)) / 32);
+      const width = x < origin ? Math.min(leg.r * 0.68, 17) : leg.r * 0.68;
+      u = mix(u, leg.u + width * ((0.9 * (x - leg.x)) / leg.r + (0.17 * (z - leg.zz)) / leg.w), weight);
+      v = mix(v, Math.min(y, 970), weight);
+    }
+    uv.push(u, v);
+    const under = clamp((y - 469) / 116) * clamp((104 - Math.abs(z)) / 72);
+    const shadow = clamp((344 - y) / 108) * clamp((442 - x) / 84);
+    const depth = clamp((y - 400) / 190) * clamp(-z / 63);
+    const shade =
+      (1 - 0.29 * under) * (1 - 0.43 * shadow) * (1 - 0.18 * depth) * (1 - 0.27 * clamp((y - 767) / 185));
+    tint.push(shade, shade, shade);
   }
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('tint', new T.Float32BufferAttribute(tint, 3));
   return geo;
 }
-
 let base;
-export function deerskin(coat, blendColor, deep, white, dark) {
-  base ??= surfaceNet();
-  const g = new T.BufferGeometry();
-  g.setIndex(base.index);
-  for (const [key, attribute] of Object.entries(base.attributes)) g.setAttribute(key, attribute);
-  const v = g.attributes.position,
-    t = [];
-  for (let i = 0; i < v.count; i++) {
-    const x = v.getX(i),
-      y = v.getY(i),
-      z = Math.abs(v.getZ(i));
-    const neck = clamp((-0.22 - x) * 4.8) * clamp((y - 0.79) * 2.3);
-    const spine = clamp((y - 0.933) * 4) * clamp((0.28 - z) * 5.4);
-    const bib = clamp((-0.527 - x + 0.018 * Math.cos(y * 28)) * 17) * clamp((y - 0.37) * 7);
-    const chest = clamp((0.678 - y) * 5.8) * clamp((0.275 - z) * 12) * clamp((y - 0.278) * 7);
-    const rump = clamp((x - 0.529) * 12) * clamp((0.918 - y) * 8) * clamp((y - 0.286) * 7);
-    let col = blendColor(coat, deep, 0.4 * spine + 0.2 * neck);
-    col = blendColor(col, white, Math.max(chest, bib, rump));
-    col = blendColor(col, dark, clamp((0.35 - y) * 2.9));
-    const shade =
-      1 - 0.27 * clamp((0.721 - y) * 4) * clamp((0.22 - z) * 11) - 0.26 * clamp((y - 0.8) * 3.5) * neck;
-    t.push(...col.map((c) => c * shade));
-  }
-  g.setAttribute('tint', new T.Float32BufferAttribute(t, 3));
-  return g;
+export function deerskin() {
+  return (base ??= surfaceNet());
 }

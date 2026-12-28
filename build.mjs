@@ -29,7 +29,11 @@ const {
   target: 'es2020',
   format: 'iife',
   legalComments: 'none',
-  define: { MUSIC: JSON.stringify(url('audio/mpeg', fs.readFileSync('assets/night.mp3'))) },
+  define: {
+    MUSIC: JSON.stringify(url('audio/mpeg', fs.readFileSync('assets/night.mp3'))),
+    SIKA_COAT: JSON.stringify(url('image/webp', fs.readFileSync('assets/sika-coat.webp'))),
+    SIKA_HEAD: JSON.stringify(url('image/webp', fs.readFileSync('assets/sika-head.webp'))),
+  },
 });
 const style = css
   .replace('__SERIF__', await font('shippori-mincho', 600))

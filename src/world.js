@@ -92,25 +92,25 @@ export function makeWorld(canvas, under, over) {
   function layout(i, big, lose) {
     const ratio = w / h;
     if (big) {
-      const x = portrait ? 0.59 : 0.71 + 0.032 * (1 - ease((ratio - 1.05) / 0.47));
+      const x = portrait ? 0.578 : 0.742 + 0.032 * (1 - ease((ratio - 1.05) / 0.47));
       const y = portrait ? 0.717 : 0.868;
-      const height = portrait ? Math.min(0.406, 0.83 * ratio) : Math.min(0.753, 0.642 * ratio);
-      return [x, y, height * (lose ? 0.89 : 1), i === 0 ? -2.34 : 0.49, i === 0 ? 0.43 : 0.71];
+      const height = portrait ? Math.min(0.406, 0.83 * ratio) : Math.min(0.773, 0.642 * ratio);
+      return [x, y, height * (lose ? 0.89 : 1), i === 0 ? -2.74 : 0.362, i === 0 ? 0.22 : 0.519];
     }
     if (portrait) {
       const k = Math.min(1, ratio / 0.581);
       const back = Math.min(1, ratio / 0.54);
       return [
-        [0.214, 0.845, 0.301 * k, -0.96, 0.61],
-        [0.53, 0.516, 0.356 * back, 1.22, 0.5],
-        [0.786, 0.845, 0.31 * k, 0.955, 0.59],
+        [0.214, 0.845, 0.301 * k, -0.874, 0.323],
+        [0.53, 0.516, 0.356 * back, 0.87, 0.345],
+        [0.786, 0.845, 0.31 * k, 0.97, 0.377],
       ][i];
     }
     const k = Math.min(1, ratio / 1.4);
     return [
-      [0.181, 0.798, 0.526 * k, -0.53, 0.835],
-      [0.5, 0.865, 0.552 * k, 1.06, 0.56],
-      [0.82, 0.798, 0.522 * k, 0.5, 0.847],
+      [0.181, 0.798, 0.509 * k, -0.29, 0.201],
+      [0.5, 0.865, 0.552 * k, 0.95, 0.23],
+      [0.82, 0.798, 0.506 * k, 0.34, 0.525],
     ][i];
   }
   function draw(t, dt, round, endAge, pointer) {
@@ -152,9 +152,9 @@ export function makeWorld(canvas, under, over) {
       root.scale.set(flip ? -size : size, size, size);
       field.feet.value[i].set(root.position.x, size * (1 - ascend * 0.51), root.position.z);
       const since = t - d.bite;
-      const chew = ease(since / 0.16) * (1 - ease((since - 0.54) / 0.44));
+      const chew = ease(since / 0.266) * (1 - ease((since - 0.57) / 0.481));
       const goal = menu
-        ? 0.456 + 0.071 * sin(0.9 * t) + 0.045 * pointer.y
+        ? 0.563 + 0.075 * sin(0.9 * t) + 0.045 * pointer.y
         : ending
           ? isAscended
             ? 0.88
@@ -208,11 +208,12 @@ export function makeWorld(canvas, under, over) {
     let best = 1,
       id = -1;
     const dist = (pt, rx, ry) => ((pt.x - x) / rx) ** 2 + ((pt.y - y) / ry) ** 2;
-    spots.forEach(({ body, face, mx, base, unit }, i) => {
+    spots.forEach(({ body, face, crown, mx, base, unit }, i) => {
       const w = Math.max(unit, 82);
       const d = Math.min(
         dist(body, w * 0.89, unit * 0.6),
         dist(face, w * 0.69, unit * 0.77),
+        dist({ x: face.x, y: (face.y + crown.y) / 2 }, w * 0.47, unit * 0.46),
         dist(mx, w * 0.45, w * 0.44),
         dist({ x: body.x, y: (body.y + base.y) * 0.5 }, w * 0.71, unit * 0.56)
       );
@@ -229,8 +230,7 @@ export function makeWorld(canvas, under, over) {
     if (shot.id >= 0) deer[shot.id].bite = t;
     fx.burst(pt.x, pt.y, t, shot.success);
     if (shot.id < 0) return { x: pt.x, y: pt.y - 36 };
-    const { crown, face, unit } = spots[shot.id];
-    if (shot.success) fx.hearts(face.x, face.y, unit, t);
+    const { crown, face } = spots[shot.id];
     return { x: face.x, y: Math.max(crown.y - 6, h * 0.213) };
   }
   resize();

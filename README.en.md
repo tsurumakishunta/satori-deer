@@ -21,7 +21,8 @@ Pause with the button at the top right, P or Esc. The game also pauses when you 
 - Download [docs/index.html](docs/index.html) to play offline. It contains the whole game.
 - [preview.mp4](preview.mp4) shows 13.4 seconds of gameplay, including one possible ending. [docs/preview.jpg](docs/preview.jpg) shows the title screen.
 - `src/round.js` controls timing, scoring and thoughts.
-- `src/body.js` and `src/deer.js` generate the three fawns, including their ears and antlers. `src/face.js` animates their blinks and smiles as they chew. `src/world.js` handles the camera and the flight of the crackers. `src/meadow.js` and `src/sky.js` draw the grass and celestial effects.
+- `src/body.js`, `src/mesh.js` and `src/face.js` model the sika deer’s body, legs, head and ears. `src/deer.js` builds the antlers and controls breathing, ear movements, blinking and chewing.
+- `src/pelt.js` and `src/fur.js` handle coat textures, individual hairs and lighting. `src/world.js` handles the camera and the flight of the crackers. `src/meadow.js` and `src/sky.js` draw the grass and celestial effects.
 - `src/main.js` and `src/audio.js` handle input, state and sound. The interface is in `src/template.html` and `src/style.css`.
 
 ## Build and test
@@ -40,6 +41,6 @@ The browser tests use Chrome or Edge. Set the `CHROME` environment variable to t
 
 ## Assets
 
-The game generates the deer and effects in code. The [Nara backdrop](assets/nara.webp) was created with imagegen. The original instrumental track was generated with Sound, faded and encoded as MP3. The game uses Web Audio for sound effects.
+The game generates the deer and effects in code. The [Nara backdrop](assets/nara.webp) and textures for the [summer coat](assets/sika-coat.webp) and [head and ears](assets/sika-head.webp) were created with imagegen. The original instrumental track was generated with Sound, faded and encoded as MP3. The game uses Web Audio for sound effects.
 
 The licenses for Three.js, Shippori Mincho and Zen Kaku Gothic New are included at the top of `docs/index.html`.

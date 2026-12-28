@@ -22,7 +22,8 @@
 - [preview.mp4](preview.mp4) はプレイ例を収録した13.4秒の動画です。失敗時の結末を一つ含みます。
 - [docs/preview.jpg](docs/preview.jpg) はタイトル画面です。
 - `src/round.js` に出現順、制限時間、得点判定、鹿の思考と真理をまとめました。
-- `src/body.js` と `src/deer.js` で3頭の子鹿の体や角、耳を作り、`src/face.js` でまばたきやせんべいを食べたときの笑顔を表現します。`src/world.js` がカメラとせんべいの飛行、`src/meadow.js` と `src/sky.js` が草原や光の輪を描きます。
+- `src/body.js`、`src/mesh.js`、`src/face.js` でニホンジカの胴体や脚、頭、耳を立体にします。`src/deer.js` で角を作り、呼吸、耳の動き、まばたき、せんべいを噛む動作を制御します。
+- `src/pelt.js` と `src/fur.js` で毛並みと光の当たり方を表現します。`src/world.js` がカメラとせんべいの飛行、`src/meadow.js` と `src/sky.js` が草原や光の輪を描きます。
 - `src/main.js` と `src/audio.js` は入力、画面遷移、音を担当します。`src/template.html` と `src/style.css` は画面の構成とレイアウトです。
 
 ## 開発と動作確認
@@ -41,6 +42,6 @@ npm run check:mobile
 
 ## 素材
 
-3Dモデルとエフェクトはこのゲーム用にコードで作成しました。遠景には imagegen で生成した[奈良公園の夜景](assets/nara.webp)を使用しています。BGMは Sound で作成したオリジナルのインスト曲をフェード処理してMP3に変換しました。投げる音やせんべいの効果音には Web Audio を使用しています。
+3Dモデルとエフェクトはこのゲーム用にコードで作成しました。[奈良公園の夜景](assets/nara.webp)と、鹿の[胴体](assets/sika-coat.webp)・[顔と耳](assets/sika-head.webp)のテクスチャには imagegen で生成した画像を使用しています。BGMは Sound で作成したオリジナルのインスト曲をフェード処理してMP3に変換しました。投げる音やせんべいの効果音には Web Audio を使用しています。
 
 Three.js、しっぽり明朝、Zen Kaku Gothic New のライセンスは `docs/index.html` の冒頭に収録しています。

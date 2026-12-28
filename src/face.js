@@ -1,141 +1,113 @@
-import * as T from 'three';
+import { guardHairs } from './fur.js';
+import { surface, joint } from './mesh.js';
 
-// The face, eyes and embroidered smile share a single parametric cheek surface.
-// Local -X points out through the nose, Y is up, Z goes from cheek to cheek.
-const height = 0.351;
-const clamp = (x) => Math.min(1, Math.max(x, 0));
-const sq = (x) => x * x;
-function fade(lo, hi, v) {
-  const f = clamp((v - lo) / (hi - lo));
-  return f * f * (3 - 2 * f);
-}
-function widthAt(v) {
-  return (
-    0.394 * Math.sqrt(Math.max(0, 1 - v * v)) * (1 - 0.073 * v + 0.063 * Math.exp(-sq((v + 0.28) * 2.65)))
-  );
-}
-function profile(v, z, c) {
-  const ellipsoid = 0.335 * Math.sqrt(Math.max(0, 1 - v * v));
-  const snout = 0.077 * Math.exp(-sq(z / 0.153) - sq((v + 0.39) / 0.31));
-  return 0.012 * v - ellipsoid * c - snout * fade(0.3, 0.78, c);
-}
-export function faceX(y, z) {
-  const v = y / height,
-    w = widthAt(v);
-  return profile(v, z, Math.sqrt(Math.max(0, 1 - sq(z / w))));
-}
-
-export function sculptFace(head, fur, coat, { surface, rgb, mix }) {
-  const vanilla = rgb(0xffefcc),
-    toffee = rgb(0xab532f);
-  const rose = rgb(0xff796b);
-  const lighter = rgb(0xffba74);
-  surface(head, fur, 87, 160, (_i, u, c, s) => {
-    const v = Math.sin((u - 0.5) * Math.PI);
-    const y = v * height,
-      z = widthAt(v) * s,
-      r = Math.abs(z);
-    const x = profile(v, z, c);
-    const front = fade(-0.17, 0.46, c);
-    let col = mix(coat, toffee, 0.37 * fade(0.3, 0.91, v) + 0.16 * (1 - front));
-    col = mix(col, lighter, 0.37 * Math.exp(-sq((y + 0.08) / 0.18)) * front);
-    const curve = -0.157 + 0.091 * Math.exp(-sq(r / 0.143)) + 0.024 * Math.exp(-sq((r - 0.29) / 0.103));
-    const cheek = 1 - fade(curve - 0.033, curve + 0.017, y);
-    col = mix(col, vanilla, cheek * fade(-0.42, 0.63, c));
-    const blush = Math.exp(-1.13 * (sq((r - 0.249) / 0.079) + sq((y + 0.111) / 0.045)));
-    col = mix(col, rose, 0.96 * front * blush);
-    return [x, y, z, col];
-  });
-}
-
-// A domed surface above the cheeks gives a real profile. The iris, pupil and
-// two catchlights stay inside the eyelid, even when it curls into a happy arc.
-const irisVertex = `
-  varying vec2 local;
-  void main(){
-    local=uv;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-  }`;
-const irisFragment = `
-  varying vec2 local;
-  uniform float openness;
-  void main(){
-    vec2 p=local;
-    float r=length(p);
-    vec3 dark=vec3(.132,.068,.087);
-    vec3 iris=mix(vec3(.54,.267,.132),vec3(.169,.079,.117),smoothstep(-1.,.27,p.y));
-    float gold=(1.-smoothstep(-.84,-.21,p.y))*(1.-smoothstep(.74,.98,r));
-    iris+=gold*vec3(.47,.32,.15);
-    vec3 pupil=mix(vec3(.09,.041,.079),vec3(.18,.108,.168),smoothstep(.05,.72,p.y));
-    vec3 col=mix(pupil,iris,smoothstep(.59,.72,length((p-vec2(.0,.12))*vec2(1.13,1.))));
-    col=mix(col,dark,smoothstep(.81,.94,r));
-    col+=vec3(.17,.153,.207)*(1.-smoothstep(.0,.58,length(p-vec2(-.14,.62))));
-    col=mix(col,vec3(1.,.998,.966),1.-smoothstep(.219,.25,length(p-vec2(-.277,.364))));
-    col=mix(col,vec3(1.,.94,.805),1.-smoothstep(.081,.113,length(p-vec2(.252,-.176))));
-    col+=vec3(.32,.24,.21)*(1.-smoothstep(.0,.079,length(p-vec2(-.38,-.521))));
-    gl_FragColor=vec4(mix(dark,col,smoothstep(.24,.82,openness)),1.);
-  }`;
-
-export function makeEyes(head, kind) {
-  const openness = { value: 1 };
-  const mat = new T.ShaderMaterial({
-    vertexShader: irisVertex,
-    fragmentShader: irisFragment,
-    side: T.DoubleSide,
-    uniforms: { openness },
-  });
-  const rings = 8,
-    segments = 44,
-    points = [],
-    uv = [],
-    idx = [];
-  for (let i = 0; i <= rings; i++) {
-    for (let j = 0; j <= segments; j++) {
-      const angle = (j / segments) * Math.PI * 2,
-        r = i / rings;
-      uv.push(r * Math.cos(angle), r * Math.sin(angle));
-      points.push(0, 0, 0);
-      if (i < rings && j < segments) {
-        const a = i * (segments + 1) + j,
-          b = a + segments + 1;
-        idx.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-    }
+// The rings run from the nasal pad over the orbits to the back of the skull.
+// Columns are x, bridge, jawline, half width in the head atlas, before articulation.
+const profile = [
+  [22, 722, 724, 2],
+  [24, 710, 738, 18],
+  [28, 702, 745, 33],
+  [34, 696, 755, 45],
+  [44, 681, 766, 55],
+  [52, 671, 772, 62],
+  [60, 661, 775, 68],
+  [71, 648, 775, 74],
+  [85, 633, 783, 81],
+  [100, 615, 790, 88],
+  [125, 583, 796, 91],
+  [152, 548, 795, 89],
+  [175, 515, 790, 88],
+  [195, 487, 778, 90],
+  [205, 459, 772, 91],
+  [215, 434, 768, 93],
+  [235, 401, 762, 99],
+  [265, 353, 755, 110],
+  [280, 329, 753, 118],
+  [300, 308, 749, 129],
+  [320, 297, 745, 139],
+  [340, 287, 741, 148],
+  [361, 276, 737, 155],
+  [390, 265, 732, 162],
+  [426, 256, 723, 166],
+  [458, 254, 714, 164],
+  [492, 259, 693, 158],
+  [530, 276, 662, 143],
+  [572, 318, 628, 114],
+  [602, 364, 584, 82],
+  [624, 414, 536, 48],
+  [633, 460, 489, 14],
+  [634, 474, 476, 1],
+];
+function detail(rows) {
+  const expanded = [];
+  for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i],
+      b = rows[i + 1];
+    const count = Math.ceil((b[0] - a[0]) / 5);
+    for (let j = 0; j < count; j++) expanded.push(a.map((v, k) => v + ((b[k] - v) * j) / count));
   }
-  const eyes = [-1, 1].map((side) => {
-    const geo = new T.BufferGeometry();
-    const position = new T.Float32BufferAttribute(points, 3);
-    position.setUsage(T.DynamicDrawUsage);
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('position', position);
-    geo.setIndex(idx);
-    const mesh = new T.Mesh(geo, mat);
-    mesh.frustumCulled = false;
-    head.add(mesh);
-    return { side, position };
+  return [...expanded, rows.at(-1)];
+}
+const sections = detail(profile);
+const gaussian = (x, y) => Math.exp(-x * x - y * y);
+
+export function sculptFace(parent, material) {
+  return surface(parent, material, sections.length, 96, (i, u, c, s) => {
+    const [x, bridge, jaw, w] = sections[i];
+    const y = bridge + (1 - c) * 0.5 * (jaw - bridge);
+    const socket = gaussian((x - 331) / 53, (y - 464) / 47);
+    const cornea = gaussian((x - 336) / 31, (y - 465) / 23);
+    const brow = gaussian((x - 327) / 69, (y - 416) / 31);
+    const cheek = gaussian((x - 383) / 87, (y - 601) / 78);
+    const nose = gaussian((x - 58) / 22, (y - 731) / 12);
+    const lip = gaussian((x - 142) / 69, (y - 747 + 0.29 * (x - 142)) / 7);
+    const width = w - 5 * socket + 12 * cornea + 9 * brow + 7 * cheek - 11 * nose - 5 * lip;
+    const z = s * width * (1 - 0.109 * c * c);
+    // Keep projection off the white perimeter, preserving the eye and lip line.
+    const tx = Math.min(x + Math.max(0, 1 - (x - 22) / 42) * 6, 485 + Math.max(0, x - 485) * 0.26);
+    const ty = y + c ** 3 * (x < 100 ? 4 : 13);
+    const tone = 1 - 0.08 * socket - 0.13 * lip;
+    return [x - 488, 500 - y, z, [tone, tone, tone], tx, ty];
   });
-  let last = -1,
-    lastJoy = -1;
-  return (blink, joy) => {
-    const f = clamp(1 - Math.max(blink, joy));
-    if (Math.abs(f - last) < 0.002 && Math.abs(joy - lastJoy) < 0.002) return;
-    last = f;
-    lastJoy = joy;
-    openness.value = f;
-    for (const { side, position } of eyes) {
-      for (let j = 0; j < position.count; j++) {
-        const a = uv[2 * j],
-          b = uv[2 * j + 1];
-        const z = side * 0.166 + a * (kind === 0 ? 0.071 : 0.068);
-        const y =
-          -0.024 +
-          b * (0.009 + 0.074 * f) +
-          (0.044 * joy - 0.019 * (1 - f)) * (1 - 1.45 * a * a) -
-          side * a * 0.004;
-        const x = faceX(y, z) - 0.0021 - (0.005 + f * 0.02) * (1 - a * a - b * b);
-        position.setXYZ(j, x, y, z);
-      }
-      position.needsUpdate = true;
-    }
-  };
+}
+
+// The pinna folds inwards at the front and has a convex, darker back.
+const earRows = [
+  [360, 539, 19],
+  [338, 547, 39],
+  [313, 551, 62],
+  [280, 557, 78],
+  [235, 559, 91],
+  [199, 559, 96],
+  [164, 562, 89],
+  [121, 567, 78],
+  [82, 575, 59],
+  [52, 584, 38],
+  [34, 594, 20],
+  [27, 598, 5],
+  [26, 598, 0.5],
+];
+export function pinna(parent, material, side) {
+  const pivot = joint([8, 132, side * 97], parent);
+  const ear = joint([0, 0, 0], pivot);
+  ear.scale.z = side;
+  const shell = surface(ear, material, earRows.length, 40, (i, u, c, s) => {
+    const [y, x, r] = earRows[i],
+      h = 363 - y;
+    const a = s * r;
+    const cup = 0.57 * Math.max(0, c) ** 4 - 0.43 * c;
+    const tone = 0.87 + 0.13 * u - 0.035 * c;
+    const tx = x + a * 0.94;
+    const ty = Math.min(336, y + 7);
+    return [
+      h * 0.17 + cup * r,
+      0.8 * h - 0.528 * a,
+      0.535 * h + 0.8 * a,
+      c >= 0 ? [tone, tone, tone] : [0.66, 0.57, 0.55],
+      tx,
+      ty,
+    ];
+  });
+  guardHairs(shell, 'ear', 1250);
+  return pivot;
 }
