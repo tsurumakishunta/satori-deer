@@ -92,24 +92,25 @@ export function makeWorld(canvas, under, over) {
   function layout(i, big, lose) {
     const ratio = w / h;
     if (big) {
-      const x = portrait ? 0.59 : 0.71;
-      const y = portrait ? 0.707 : 0.868;
-      const height = portrait ? Math.min(0.445, 0.83 * ratio) : Math.min(0.753, 0.71 * ratio);
-      return [x, y, height * (lose ? 0.89 : 1), i === 0 ? -2.32 : 0.38, i === 0 ? 0.54 : 0.475];
+      const x = portrait ? 0.59 : 0.71 + 0.032 * (1 - ease((ratio - 1.05) / 0.47));
+      const y = portrait ? 0.717 : 0.868;
+      const height = portrait ? Math.min(0.406, 0.83 * ratio) : Math.min(0.753, 0.642 * ratio);
+      return [x, y, height * (lose ? 0.89 : 1), i === 0 ? -2.34 : 0.49, i === 0 ? 0.43 : 0.71];
     }
     if (portrait) {
-      const k = Math.min(1, ratio / 0.54);
+      const k = Math.min(1, ratio / 0.581);
+      const back = Math.min(1, ratio / 0.54);
       return [
-        [0.233, 0.845, 0.301 * k, -0.88, 0.69],
-        [0.53, 0.516, 0.356 * k, 1.22, 0.5],
-        [0.767, 0.845, 0.31 * k, 0.86, 0.73],
+        [0.214, 0.845, 0.301 * k, -0.96, 0.61],
+        [0.53, 0.516, 0.356 * back, 1.22, 0.5],
+        [0.786, 0.845, 0.31 * k, 0.955, 0.59],
       ][i];
     }
     const k = Math.min(1, ratio / 1.4);
     return [
-      [0.181, 0.798, 0.526 * k, -0.53, 0.73],
+      [0.181, 0.798, 0.526 * k, -0.53, 0.835],
       [0.5, 0.865, 0.552 * k, 1.06, 0.56],
-      [0.82, 0.798, 0.522 * k, 0.5, 0.63],
+      [0.82, 0.798, 0.522 * k, 0.5, 0.847],
     ][i];
   }
   function draw(t, dt, round, endAge, pointer) {
@@ -153,13 +154,13 @@ export function makeWorld(canvas, under, over) {
       const since = t - d.bite;
       const chew = ease(since / 0.16) * (1 - ease((since - 0.54) / 0.44));
       const goal = menu
-        ? 0.635 + 0.07 * sin(0.9 * t) + 0.045 * pointer.y
+        ? 0.456 + 0.071 * sin(0.9 * t) + 0.045 * pointer.y
         : ending
           ? isAscended
-            ? 1.09
+            ? 0.88
             : 0
           : f
-            ? 0.27 + 0.78 * p
+            ? 0.214 + 0.66 * p
             : 0.035 + 0.054 * sin(1.43 * t + i * 3);
       d.look = menu ? goal : lerp(d.look, goal, 1 - Math.exp(-dt * (f ? 6 : 12)));
       const yaw = lerp(a[3], b[3], shift);
@@ -179,7 +180,7 @@ export function makeWorld(canvas, under, over) {
       fx.aura(
         face.x,
         face.y - 0.046 * unit,
-        unit * (menu ? 0.672 : ending ? 0.71 : 0.421 + p * 0.21),
+        unit * (menu ? (portrait ? 0.67 : 0.703) : ending ? 0.75 : 0.589 + p * 0.15),
         t,
         intensity,
         menu || ending,
@@ -227,7 +228,10 @@ export function makeWorld(canvas, under, over) {
     const pt = shot.id >= 0 ? spots[shot.id].mx : { x: shot.aim[0] * w, y: shot.aim[1] * h };
     if (shot.id >= 0) deer[shot.id].bite = t;
     fx.burst(pt.x, pt.y, t, shot.success);
-    return pt;
+    if (shot.id < 0) return { x: pt.x, y: pt.y - 36 };
+    const { crown, face, unit } = spots[shot.id];
+    if (shot.success) fx.hearts(face.x, face.y, unit, t);
+    return { x: face.x, y: Math.max(crown.y - 6, h * 0.213) };
   }
   resize();
   return {

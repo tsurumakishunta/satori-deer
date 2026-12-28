@@ -231,7 +231,7 @@ function floatText(shot, pt) {
   $('popup').appendChild(el);
   const x = clamp(pt.x, 59, innerWidth - 59);
   el.style.left = x + 'px';
-  pops.push({ el, y: pt.y - 36, t: clock });
+  pops.push({ el, y: pt.y, t: clock });
 }
 function handleEvents() {
   for (const ev of round.effects) {
@@ -286,7 +286,7 @@ function drawHud(spots) {
       pops.splice(i, 1);
       continue;
     }
-    p.el.style.top = p.y - age * 58 + 'px';
+    p.el.style.top = p.y - age * 41 + 'px';
     p.el.style.opacity = Math.min(1, (0.8 - age) * 3);
   }
   const hint = $('hint');

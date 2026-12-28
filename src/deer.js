@@ -1,4 +1,5 @@
-import { deerskin } from './body.js';
+import { deerskin, foreX, hindX, pivot, headCenter } from './body.js';
+import { faceX, makeEyes, sculptFace } from './face.js';
 import * as T from 'three';
 
 const { sin, cos, PI, pow } = Math,
@@ -12,23 +13,29 @@ const position = (o, p, parent) => {
   return o;
 };
 const joint = (p, parent) => position(new T.Group(), p, parent);
-const white = rgb(0xffe6b9),
-  black = rgb(0x211521);
+const white = rgb(0xffe7bf);
 const sat = (x) => Math.max(0, Math.min(1, x));
 const skinVertex = `
   uniform float spots;
   uniform mat3 neckTurn;
+  uniform vec3 pivot;
+  uniform vec3 headPivot;
   attribute vec3 tint;
+  varying float softShadow;
+  varying vec3 localPoint;
   varying vec3 c,n,eye;
   varying vec2 st;
   void main(){
     c=tint;
+    localPoint=position;
+    softShadow=1.;
     vec3 p=position, normalDir=normal;
     if(spots>.5) {
-      vec3 pivot=vec3(-.47,1.01,0.);
-      float weight=smoothstep(.84,1.33,p.y)*(1.-smoothstep(-.51,-.1,p.x));
+      float weight=smoothstep(.73,1.165,p.y)*(1.-smoothstep(-.442,-.05,p.x));
       p=mix(p,pivot+neckTurn*(p-pivot),weight);
       normalDir=mix(normalDir,neckTurn*normalDir,weight);
+      vec3 center=pivot+neckTurn*(headPivot-pivot);
+      softShadow=.68+.32*smoothstep(.331,.522,length((center-p)*vec3(.97,1.,.91)));
     }
     vec4 mv=modelViewMatrix*vec4(p,1.);
     n=normalMatrix*normalDir;
@@ -37,9 +44,14 @@ const skinVertex = `
     gl_Position=projectionMatrix*mv;
   }`;
 const skinFragment = `
+  varying float softShadow;
+  varying vec3 localPoint;
   varying vec3 c,n,eye;
   varying vec2 st;
   uniform float silk, clarity, gloss, spots;
+  #ifdef FACE
+    uniform float munch;
+  #endif
   uniform sampler2D map;
   uniform sampler2D fleck;
   void main(){
@@ -48,21 +60,47 @@ const skinFragment = `
     vec3 L=normalize(vec3(-.68,.76,.44));
     vec3 B=normalize(vec3(.6,.43,-.7));
     float dd=dot(L,N);
-    float d=clamp(.44+.62*dd,0.,1.);
-    float rim=pow(1.-max(0.,dot(N,V)),2.65);
+    float d=clamp(.54+.49*dd,0.,1.);
+    float rim=pow(1.-clamp(dot(N,V),0.,1.),2.65);
     vec3 base=c;
     if(spots>.5) base=mix(base,vec3(1.,.922,.76),texture2D(map,st).a*.95*(1.-smoothstep(.29,.4,st.y))*smoothstep(.11,.29,st.x));
+    #ifdef FACE
+      // Draw the smallest markings in face space to preserve soft curves at any scale.
+      vec2 q=vec2(abs(localPoint.z),localPoint.y);
+      float f=1.-smoothstep(-.18,-.12,localPoint.x);
+      vec2 dBrow=(q-vec2(.173,.121))/vec2(.043,.014);
+      dBrow.y+=.36*dBrow.x*dBrow.x+.24*dBrow.x;
+      float brow=1.-smoothstep(.84,1.12,length(dBrow));
+      float spot=1.-smoothstep(.85,1.13,length((q-vec2(0.,.191))/vec2(.021,.034)));
+      spot+=1.-smoothstep(.84,1.14,length((q-vec2(.077,.214))/vec2(.0165,.019)));
+      vec2 dash=q-vec2(.249,-.107);
+      dash.x+=.28*dash.y;
+      spot+=.78*(1.-smoothstep(.78,1.2,length(vec2(abs(dash.x)-.016,dash.y)/vec2(.006,.011))));
+      base=mix(base,vec3(1.,.846,.58),brow*f);
+      base=mix(base,vec3(1.,.964,.823),spot*f);
+      vec2 eyeD=(q-vec2(.166,-.026))/vec2(.071,.084);
+      base*=1.-.18*(1.-smoothstep(.78,1.24,length(eyeD)))*f;
+      if(munch>.004){
+        // Open the smile a little on each bite, with a pink tongue at the bottom.
+        float drop=-q.y-.176;
+        float top=.01-.014*exp(-pow(q.x/.016,2.));
+        vec2 mp=vec2(q.x/(.04*sqrt(munch)),drop/(.058*munch));
+        float open=f*smoothstep(top-.006,top,drop)*(1.-smoothstep(.90,1.,length(mp)));
+        float tongue=1.-smoothstep(.48,.57,length(vec2(.64*mp.x,mp.y-.96)));
+        base=mix(base,mix(vec3(.21,.066,.077),vec3(1.,.47,.48),tongue),open);
+      }
+    #endif
     float grain=texture2D(fleck,st*vec2(2.8,6.)).r-.5;
-    base*=1.+silk*grain*.22;
-    vec3 color=base*mix(vec3(.45,.39,.54),vec3(1.18,1.08,.93),d);
-    color+=vec3(.085,.092,.18)*(.7-.45*dd);
-    color+=vec3(.34,.34,.56)*pow(max(dot(N,B),0.),3.);
+    base*=1.+silk*grain*.15;
+    vec3 color=base*mix(vec3(.58,.47,.56),vec3(1.105,1.064,.987),d);
+    color+=vec3(.082,.069,.127)*(.7-.45*dd);
+    color+=vec3(.28,.32,.54)*pow(max(dot(N,B),0.),3.);
     color+=vec3(1.,.66,.29)*pow(max(dot(N,normalize(vec3(-.82,.6,-.38))),0.),6.)*.54;
     vec3 light=mix(vec3(1.,.64,.28),vec3(.54,.61,1.),smoothstep(-.36,.65,N.x));
     color+=light*rim*(.33+silk*.32+clarity*.48)*(.85+.45*N.y);
     color+=pow(max(dot(N,normalize(L+V)),0.),40.)*gloss*vec3(1.,.87,.76);
-    color+=vec3(.125,.064,.012)*clarity;
-    gl_FragColor=vec4(color,1.);
+    color+=vec3(.107,.071,.032)*clarity;
+    gl_FragColor=vec4(color*softShadow,1.);
   }`;
 
 function maps() {
@@ -73,12 +111,12 @@ function maps() {
   canvas.height = 768;
   const ctx = canvas.getContext('2d');
   for (let side of [1, -1]) {
-    for (let k = 0; k < 5; k++) {
-      for (let i = 0; i < 13; i++) {
-        const u = 0.156 + 0.057 * i + rnd() * 0.024;
-        const v = 0.061 + k * 0.046 + 0.011 * sin(i * 0.75) + rnd() * 0.015;
-        if ((k >= 2 && (i < 2 || i > 11)) || rnd() < k * 0.105) continue;
-        const r = 0.006 + rnd() * 0.006;
+    for (let k = 0; k < 4; k++) {
+      for (let i = 0; i < 10; i++) {
+        const u = 0.195 + 0.069 * i + rnd() * 0.021 + (k % 2) * 0.029;
+        const v = 0.073 + k * 0.058 + 0.011 * sin(i * 0.75) + rnd() * 0.015;
+        if ((k >= 2 && i < 2) || rnd() < k * 0.105) continue;
+        const r = 0.012 + rnd() * 0.0075;
         ctx.fillStyle = 'rgba(255,248,225,' + (0.65 + rnd() * 0.35) + ')';
         ctx.beginPath();
         ctx.ellipse(u * 768, (side > 0 ? v : 1 - v) * 768, r * 990, r * 790, rnd() - 0.5, 0, tau);
@@ -107,6 +145,8 @@ function material(clarity, silk = 1, spots = 0, gloss = 0) {
     side: T.DoubleSide,
     uniforms: {
       neckTurn: { value: new T.Matrix3() },
+      pivot: { value: pivot },
+      headPivot: { value: headCenter },
       clarity,
       silk: { value: silk },
       spots: { value: spots },
@@ -117,7 +157,7 @@ function material(clarity, silk = 1, spots = 0, gloss = 0) {
   });
 }
 
-// Rings run along the back, up the neck, and down each limb. The seam lies on the midline.
+// Close the seam of each ring and average its normals for continuous shading.
 function surface(parent, mat, count, steps, point, reverse = false) {
   const p = [],
     t = [],
@@ -198,292 +238,266 @@ function stroke(parent, mat, rows, from, to = from, detail = 9) {
     return [p.x, p.y, p.z, mix(from, to, pow(u, 1.24))];
   });
 }
-function buildRack(parent, mat, side, young) {
-  const root = joint([0.014, 0.112, side * 0.059], parent);
-  root.scale.set(young ? 0.66 : 1, young ? 0.63 : 1, side * (young ? 0.72 : 1));
-  const bottom = rgb(0x6c391f),
-    mid = rgb(0xba7a43),
-    tip = rgb(0xffe0a0);
-  // Brow tine, swept main beam, and two upper tines.
-  stroke(
-    root,
-    mat,
+// Branches are capped with rounded tips so the velvet antlers read at phone sizes.
+function buildRack(head, mat, side, young) {
+  const root = joint([0.012, 0.26, side * 0.184], head);
+  root.scale.set(young ? 0.62 : 1, young ? 0.54 : 1, side * (young ? 0.72 : 1));
+  const base = rgb(0x753826),
+    mid = rgb(0xbc6e3e),
+    tip = rgb(0xf6ba68);
+  function branch(points, color, end) {
+    stroke(root, mat, points, color, end, 16);
+    const [x, y, z, r] = points.at(-1);
+    oval(root, mat, end, [x, y, z], [r, r, r]);
+  }
+  branch(
     [
-      [0, -0.024, 0, 0.029],
-      [0.022, 0.049, 0.019, 0.034],
-      [0.05, 0.111, 0.056, 0.027],
-      [0.111, 0.193, 0.112, 0.025],
-      [0.178, 0.286, 0.157, 0.023],
-      [0.22, 0.371, 0.193, 0.018],
-      [0.24, 0.469, 0.19, 0.012],
-      [0.221, 0.562, 0.167, 0.0008],
+      [0, -0.026, 0, 0.058],
+      [0.016, 0.077, 0.023, 0.055],
+      [0.039, 0.157, 0.071, 0.049],
+      [0.064, 0.228, 0.105, 0.043],
+      [0.071, 0.324, 0.116, 0.036],
+      [0.058, 0.407, 0.103, 0.031],
     ],
-    bottom,
-    tip,
-    12
-  );
-  stroke(
-    root,
-    mat,
-    [
-      [0.048, 0.097, 0.056, 0.025],
-      [0.044, 0.152, 0.119, 0.02],
-      [-0.004, 0.198, 0.178, 0.016],
-      [-0.037, 0.262, 0.201, 0.01],
-      [-0.044, 0.319, 0.208, 0.0005],
-    ],
-    mid,
+    base,
     tip
   );
-  stroke(
-    root,
-    mat,
+  branch(
     [
-      [0.174, 0.278, 0.154, 0.02],
-      [0.157, 0.328, 0.212, 0.016],
-      [0.127, 0.396, 0.251, 0.012],
-      [0.126, 0.467, 0.256, 0.0005],
+      [0.038, 0.142, 0.061, 0.043],
+      [0.018, 0.183, 0.105, 0.042],
+      [-0.027, 0.222, 0.152, 0.036],
+      [-0.046, 0.281, 0.164, 0.029],
     ],
     mid,
     tip
   );
   if (!young)
-    stroke(
-      root,
-      mat,
+    branch(
       [
-        [0.22, 0.376, 0.194, 0.017],
-        [0.274, 0.415, 0.218, 0.012],
-        [0.33, 0.479, 0.246, 0.008],
-        [0.349, 0.542, 0.247, 0.0004],
+        [0.069, 0.253, 0.109, 0.038],
+        [0.104, 0.297, 0.079, 0.034],
+        [0.118, 0.353, 0.04, 0.027],
       ],
       mid,
       tip
     );
-  oval(root, mat, mid, [0.014, 0.029, 0.012], [0.041, 0.019, 0.039], [0.27, 0, -0.38]);
 }
+
 function ear(parent, mat, side, coat) {
-  const pivot = joint([0.034, 0.062, side * 0.113], parent);
-  const group = joint([0, 0, 0], pivot);
-  group.scale.z = side;
-  // Folded pointed ears with a dark edge and a warm interior.
-  const rows = [
-    [0, 0, 0, 0.023],
-    [0.007, 0.015, 0.032, 0.037],
-    [0.013, 0.035, 0.076, 0.057],
-    [0.027, 0.059, 0.121, 0.064],
-    [0.04, 0.087, 0.169, 0.049],
-    [0.059, 0.118, 0.21, 0.025],
-    [0.067, 0.14, 0.236, 0.0007],
-  ];
-  surface(group, mat, rows.length, 24, (i, u, c, s) => {
-    const [x, y, z, r] = rows[i];
-    const hue =
-      c < -0.57 ? mix(rgb(0x824047), rgb(0xffbc8b), u) : c < -0.1 ? white : mix(coat, black, u * 0.84);
-    return [
-      x + r * (c * 0.41 + 0.55 * Math.min(c, 0) ** 4) - s * r * 0.22,
-      y + r * s * 0.87,
-      z - r * s * 0.42,
-      hue,
-    ];
+  const pivot = joint([0.016, 0.126, 0.293 * side], parent);
+  const shell = joint([0, 0, 0], pivot);
+  shell.scale.z = side;
+  const border = mix(coat, rgb(0x662a27), 0.34);
+  const inner = rgb(0xed8984),
+    petal = rgb(0xffba9d);
+  surface(shell, mat, 34, 44, (_i, u, c, s) => {
+    const r = 0.135 * pow(Math.max(0, sin(PI * u)), 0.65) * (1.09 - 0.23 * u);
+    const curl = Math.max(0, -c);
+    const x = 0.048 * u - 0.015 * sin(u * PI) + r * (0.58 * c + 0.49 * pow(curl, 4));
+    const y = 0.004 + 0.268 * u - 0.039 * sin(u * PI) + r * s * 0.8;
+    const z = 0.319 * u + 0.018 * sin(u * PI) - r * s * 0.622;
+    const f = sat((curl - 0.52) * 6) * sat((u - 0.1) * 6) * sat((0.94 - u) * 9);
+    const rim = mix(mix(coat, border, u), white, sat((curl - 0.14) * 3.55) * sat(u * 18) * sat((1 - u) * 14));
+    return [x, y, z, mix(rim, mix(inner, petal, u * 0.84), f)];
   });
   return pivot;
+}
+function blossom(head, mat) {
+  const flower = joint([-0.172, 0.223, 0.249], head);
+  flower.scale.setScalar(1.08);
+  flower.rotation.set(0.16, 0.59, -0.38);
+  for (let i = 0; i < 5; i++) {
+    const a = (i * tau) / 5;
+    oval(flower, mat, rgb(0xff919a), [0, cos(a) * 0.055, sin(a) * 0.055], [0.022, 0.052, 0.037], [a, 0, 0]);
+  }
+  oval(flower, mat, rgb(0xffc848), [-0.022, 0, 0], [0.025, 0.033, 0.033]);
+}
+function forelock(head, mat, coat, kind) {
+  const caramel = mix(coat, rgb(0xffca81), 0.28);
+  const tuft = joint([-0.056, 0.318, 0], head);
+  tuft.rotation.y = kind === 2 ? -0.54 : 0.18;
+  tuft.scale.setScalar(kind === 0 ? 0.68 : kind === 2 ? 0.89 : 1);
+  for (const side of [-1, 1]) {
+    stroke(
+      tuft,
+      mat,
+      [
+        [0.021, -0.051, 0.033 * side, 0.058],
+        [-0.039, -0.004, 0.054 * side, 0.041],
+        [-0.041, 0.028, 0.099 * side, 0.027],
+        [-0.04, 0.039, 0.133 * side, 0.001],
+      ],
+      coat,
+      caramel,
+      15
+    );
+  }
+  stroke(
+    tuft,
+    mat,
+    [
+      [0.028, -0.038, 0, 0.077],
+      [-0.025, 0.004, 0, 0.064],
+      [-0.03, 0.06, 0.025, 0.044],
+      [-0.005, 0.094, 0.064, 0.021],
+      [0.009, 0.117, 0.077, 0.001],
+    ],
+    coat,
+    caramel,
+    18
+  );
+}
+
+function snout(head, fur, gloss) {
+  const walnut = rgb(0x321c26);
+  const nose = joint([faceX(-0.109, 0), -0.109, 0], head);
+  nose.scale.setScalar(0.942);
+  form(
+    nose,
+    gloss,
+    'y',
+    [
+      [-0.004, -0.042, 0.01, 0.006],
+      [-0.006, -0.035, 0.019, 0.023],
+      [-0.012, -0.016, 0.026, 0.053],
+      [-0.015, 0.006, 0.028, 0.064],
+      [-0.015, 0.023, 0.025, 0.061],
+      [-0.013, 0.035, 0.015, 0.043],
+      [-0.012, 0.041, 0.002, 0.005],
+    ],
+    walnut,
+    32
+  );
+  oval(nose, fur, rgb(0xdfbc9c), [-0.041, 0.018, -0.022], [0.003, 0.005, 0.013], [0.3, 0, 0]);
+  const smile = joint([0, 0, 0], head);
+  const ink = new T.MeshBasicMaterial({ color: 0x532837, side: T.DoubleSide });
+  for (const side of [-1, 1]) {
+    const line = [
+      [0, -0.169, 0.0074],
+      [0.015, -0.181, 0.0077],
+      [0.034, -0.185, 0.0074],
+      [0.053, -0.179, 0.0065],
+      [0.069, -0.163, 0.0048],
+    ];
+    stroke(
+      smile,
+      ink,
+      line.map(([z, y, r]) => [faceX(y, z) - 0.003, y, side * z, r]),
+      walnut
+    );
+  }
+  stroke(
+    smile,
+    ink,
+    [-0.134, -0.155, -0.171].map((y) => [faceX(y, 0) - 0.003, y, 0, 0.0059]),
+    walnut
+  );
+  return { nose, smile, mouth: joint([faceX(-0.172, 0) - 0.016, -0.172, 0], head) };
 }
 
 export function createDeer(kind = 1) {
   const root = new T.Group(),
     clarity = { value: 0 };
-  const bodyMat = material(clarity, 1, 1),
-    fur = material(clarity),
-    horn = material(clarity, 0.44, 0, 0.04);
-  const gloss = material(clarity, 0, 0, 0.36);
-  const coat = rgb([0xca7838, 0xc46a2b, 0xd58a49][kind]);
-  const deep = rgb(0x793d26),
-    sand = rgb(0xe5a159),
-    dark = rgb(0x42252a);
-  const mane = rgb(0x9a502c);
+  const fur = material(clarity),
+    bodyMat = material(clarity, 1, 1),
+    antler = material(clarity, 0.5, 0, 0.05);
+  const gloss = material(clarity, 0, 0, 0.22);
+  const coat = rgb([0xe19755, 0xd8813e, 0xb66032][kind]);
+  const deep = rgb(0x944632),
+    dark = rgb(0x6d3a32);
   const body = joint([0, 0, 0], root);
-  const skin = deerskin(coat, mix, deep, white, dark);
-  body.add(new T.Mesh(skin, bodyMat));
-  for (let s of [-1, 1]) {
-    const off = s > 0 ? -0.044 : 0.072,
-      back = s > 0 ? 0.093 : -0.078;
-    for (const [x, z] of [
-      [-0.502 + off, s * 0.16],
-      [0.546 + back, s * 0.165],
-    ]) {
-      for (let k of [-1, 1])
-        form(
-          root,
-          gloss,
-          'y',
-          [
-            [x, 0.088, 0.021, 0.012, z + k * 0.012],
-            [x - 0.008, 0.055, 0.043, 0.02, z + k * 0.017],
-            [x - 0.022, 0.019, 0.058, 0.022, z + k * 0.021],
-            [x - 0.022, 0.004, 0.055, 0.021, z + k * 0.022],
-            [x - 0.022, 0.001, 0.001, 0.001, z + k * 0.02],
-          ],
-          rgb(0x2c1b21),
-          12
-        );
+  body.add(new T.Mesh(deerskin(coat, mix, deep, white, dark), bodyMat));
+  const hooves = rgb(0x4c2930);
+  for (const side of [-1, 1]) {
+    for (const x of [foreX(side), hindX(side)]) {
+      form(
+        root,
+        fur,
+        'y',
+        [
+          [x - 0.016, 0, 0.053, 0.043, side * 0.18],
+          [x - 0.022, 0.011, 0.099, 0.079, side * 0.18],
+          [x - 0.021, 0.038, 0.103, 0.086, side * 0.18],
+          [x - 0.016, 0.078, 0.094, 0.081, side * 0.18],
+          [x - 0.006, 0.104, 0.081, 0.076, side * 0.18],
+          [x, 0.119, 0.059, 0.061, side * 0.18],
+          [x, 0.123, 0.001, 0.001, side * 0.18],
+        ],
+        hooves,
+        26
+      );
     }
   }
-  const tail = joint([0.709, 1.102, 0], body);
+  const tail = joint([0.577, 0.885, 0], body);
   form(
     tail,
     fur,
-    'y',
-    [
-      [0, 0, 0.014, 0.027],
-      [0.068, -0.041, 0.052, 0.052],
-      [0.09, -0.107, 0.038, 0.059],
-      [0.092, -0.184, 0.002, 0.004],
-    ],
-    (c) => mix(white, deep, (-c - 0.27) * 2),
-    18
-  );
-  const neck = joint([-0.47, 1.01, 0], body);
-  const head = joint([-0.211, 0.54, 0], neck);
-  form(
-    head,
-    fur,
     'x',
     [
-      [-0.374, -0.109, 0.022, 0.041],
-      [-0.35, -0.111, 0.056, 0.064],
-      [-0.305, -0.097, 0.065, 0.069],
-      [-0.257, -0.08, 0.067, 0.068],
-      [-0.211, -0.053, 0.082, 0.078],
-      [-0.172, -0.024, 0.099, 0.096],
-      [-0.128, -0.004, 0.125, 0.12],
-      [-0.074, 0.004, 0.143, 0.136],
-      [-0.014, 0.012, 0.145, 0.139],
-      [0.043, 0.015, 0.123, 0.13],
-      [0.087, 0.008, 0.094, 0.101],
-      [0.118, 0.001, 0.061, 0.063],
-      [0.129, 0, 0.002, 0.002],
+      [0, 0.02, 0.061, 0.072],
+      [0.079, 0.036, 0.097, 0.105],
+      [0.15, 0.074, 0.086, 0.087],
+      [0.198, 0.126, 0.058, 0.052],
+      [0.219, 0.172, 0.014, 0.014],
+      [0.221, 0.18, 0.001, 0.001],
     ],
-    (c, u) => {
-      const mask = mix(mix(mane, coat, 0.54 + u * 0.43), dark, (c - 0.7) * 0.94);
-      return mix(mask, white, Math.max((0.32 - u) * 3.48 - c * 0.45, (-c - 0.35) * 2.65));
-    },
-    36
+    (c, u) => mix(white, coat, sat((c - 0.4) * 2) * (1 - u)),
+    28
   );
-  const jaw = joint([-0.088, -0.069, 0], head);
-  form(
-    jaw,
-    fur,
-    'x',
-    [
-      [-0.276, -0.091, 0.007, 0.018],
-      [-0.257, -0.093, 0.024, 0.055],
-      [-0.207, -0.092, 0.03, 0.06],
-      [-0.124, -0.081, 0.028, 0.06],
-      [-0.052, -0.066, 0.044, 0.081],
-      [0.014, -0.019, 0.051, 0.05],
-      [0.04, 0, 0.002, 0.002],
-    ],
-    white
-  );
-  const eyeBasic = new T.MeshBasicMaterial({ color: 0xfff7cb });
-  const eyes = [],
-    ears = [];
-  for (let s of [-1, 1]) {
-    const eye = joint([-0.13, 0.025, s * 0.11], head);
-    eye.rotation.y = -s * 0.39;
-    oval(eye, fur, white, [-0.01, -0.009, s * 0.001], [0.066, 0.043, 0.017], [0, 0, 0.22]);
-    oval(eye, fur, deep, [-0.002, 0.003, s * 0.01], [0.058, 0.042, 0.017], [0, 0, 0.21]);
-    oval(eye, gloss, black, [0, 0, s * 0.018], [0.046, 0.037, 0.024], [0, 0, 0.21]);
-    oval(eye, gloss, rgb(0x6e351b), [-0.004, -0.004, s * 0.022], [0.034, 0.032, 0.022]);
-    oval(eye, gloss, rgb(0x090812), [-0.009, 0.001, s * 0.025], [0.028, 0.028, 0.022]);
-    const shine = position(
-      new T.Mesh(new T.SphereGeometry(0.0085, 10, 8), eyeBasic),
-      [-0.019, 0.014, s * 0.046],
-      eye
-    );
-    shine.scale.y = 0.89;
-    position(new T.Mesh(new T.SphereGeometry(0.0034, 8, 6), eyeBasic), [0.011, -0.012, s * 0.042], eye);
-    stroke(
-      eye,
-      fur,
-      [
-        [-0.059, -0.007, s * 0.017, 0.001],
-        [-0.039, 0.023, s * 0.028, 0.005],
-        [0.003, 0.037, s * 0.029, 0.006],
-        [0.042, 0.025, s * 0.022, 0.004],
-        [0.061, 0.024, s * 0.009, 0.0001],
-      ],
-      black
-    );
-    stroke(
-      head,
-      fur,
-      [
-        [-0.188, 0.039, s * 0.065, 0.004],
-        [-0.145, 0.067, s * 0.094, 0.013],
-        [-0.094, 0.081, s * 0.109, 0.016],
-        [-0.036, 0.068, s * 0.124, 0.003],
-      ],
-      sand,
-      coat
-    );
-    stroke(
-      head,
-      fur,
-      [
-        [-0.374, -0.148, s * 0.03, 0.003],
-        [-0.342, -0.151, s * 0.054, 0.004],
-        [-0.3, -0.144, s * 0.063, 0.0045],
-        [-0.259, -0.139, s * 0.054, 0.001],
-      ],
-      black,
-      deep
-    );
-    eyes.push(eye);
-    ears.push(ear(head, fur, s, coat));
-    if (kind !== 0) buildRack(head, horn, s, kind === 2);
+  const neck = joint(pivot.toArray(), body);
+  const head = joint(headCenter.clone().sub(pivot).toArray(), neck);
+  head.scale.setScalar(kind === 0 ? 1.035 : kind === 1 ? 1.028 : 1.009);
+  const faceMat = material(clarity);
+  faceMat.uniforms.munch = { value: 0 };
+  faceMat.defines = { FACE: 1 };
+  sculptFace(head, faceMat, coat, { surface, rgb, mix });
+  const express = makeEyes(head, kind);
+  const ears = [];
+  for (const side of [-1, 1]) {
+    ears.push(ear(head, fur, side, coat));
+    if (kind !== 0) buildRack(head, antler, side, kind === 2);
   }
-  oval(head, gloss, rgb(0x261c21), [-0.36, -0.089, 0], [0.045, 0.048, 0.071], [0, 0, 0.19]);
-  for (let s of [-1, 1])
-    oval(
-      head,
-      gloss,
-      rgb(0x0a0912),
-      [-0.389, -0.086, s * 0.046],
-      [0.009, 0.014, 0.018],
-      [0, s * 0.57, -0.55]
-    );
-  const mouth = joint([-0.403, -0.141, 0], head);
-  const halo = joint([-0.043, 0.061, 0], head);
-  // All actions are in-place. An independent face layer keeps the blink and chew alive.
+  forelock(head, fur, coat, kind);
+  if (kind === 0) blossom(head, fur);
+  const { mouth, nose, smile } = snout(head, fur, gloss);
+  const halo = joint([-0.025, 0.122, 0], head);
   const offset = kind * 2.91;
   function animate(t, look, chew, yaw, turn, rapture) {
     const p = t + offset,
-      idle = sin(p * 1.81),
-      alert = look * look;
-    const bob = sin(p * 1.63) * 0.006;
-    body.position.y = bob;
-    tail.rotation.x = 0.18 * sin(p * 4) + 0.38 * pow(Math.max(0, sin(p * 2.4)), 9);
+      idle = sin(p * 1.81);
+    const munch = sin(p * 19.2),
+      wag = sin(p * 3.1);
+    const joy = chew * chew * (3 - 2 * chew);
     root.rotation.y = yaw;
-    neck.rotation.z = 0.12 + idle * 0.017 - 0.34 * look + chew * 0.61;
-    neck.rotation.y = 0.08 * turn + 0.032 * sin(p * 1.54);
+    body.position.y = 0.008 * sin(p * 1.63) + 0.015 * joy * munch;
+    tail.rotation.y = wag * 0.26 + 0.38 * joy * sin(p * 15);
+    tail.rotation.z = sin(p * 2.7) * 0.088 + 0.25 * joy;
+    neck.rotation.z = 0.038 + idle * 0.018 - 0.182 * look + chew * 0.29;
+    neck.rotation.y = 0.065 * turn + 0.028 * sin(p * 1.54);
     neck.updateMatrix();
     bodyMat.uniforms.neckTurn.value.setFromMatrix4(neck.matrix);
     head.rotation.order = 'YXZ';
-    head.rotation.y = turn + 0.074 * sin(p * 0.88) - 0.075 * look;
-    head.rotation.z = 0.08 + 0.027 * sin(p * 2.01) - 0.51 * look + 0.11 * chew;
-    head.rotation.x = 0.073 * sin(p * 1.15) + 0.08 * chew;
-    jaw.rotation.z = chew * (0.05 + 0.12 * (1 + sin(24 * p)));
-    const blink = 1 - 0.965 * pow(sat(cos(1.73 * p + 0.28 * sin(t * 1.31))), 160);
+    head.rotation.y = turn + 0.054 * sin(p * 0.88) - 0.022 * look;
+    head.rotation.z = 0.026 + 0.023 * sin(p * 2.01) - 0.357 * look - 0.086 * chew + 0.052 * joy * munch;
+    head.rotation.x = 0.078 * sin(p * 1.15) + [0.071, -0.05, -0.1][kind] + 0.064 * joy * wag;
+    const blink = pow(sat(cos(1.5 * p + 0.28 * sin(t * 1.31))), 183);
+    express(blink, joy);
+    faceMat.uniforms.munch.value = joy * (0.601 + 0.399 * munch);
+    nose.position.y = -0.109 + 0.003 * sin(t * 6.2) + joy * munch * 0.004;
+    smile.position.y = 0.003 * joy * munch;
     for (let i = 0; i < 2; i++) {
-      eyes[i].scale.y = blink;
+      const side = i ? 1 : -1;
       ears[i].rotation.x =
-        (i ? 1 : -1) * (0.12 * sin(p * 2.2 + i) + 0.57 * pow(sat(sin(p * 2.24 + i * 2.1)), 21) - 0.12 * look);
-      ears[i].rotation.y = 0.15 * sin(p * 2.3 + i) + 0.09 * chew;
+        side *
+        (0.073 * sin(p * 2.2 + i) +
+          0.34 * pow(sat(sin(p * 2.24 + i * 2.1)), 19) -
+          0.086 * look +
+          0.205 * chew +
+          0.096 * joy * munch);
+      ears[i].rotation.y = 0.115 * sin(p * 2.3 + i) + 0.085 * chew;
     }
-    eyeBasic.color.set(rapture > 0.7 ? 0xffcf57 : 0xfff7cb);
-    clarity.value = alert * 0.37 + rapture * 0.63;
+    clarity.value = 0.2 * look * look + rapture * 0.57;
   }
   return { root, halo, mouth, head, animate };
 }

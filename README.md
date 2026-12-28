@@ -22,7 +22,7 @@
 - [preview.mp4](preview.mp4) はプレイ例を収録した13.4秒の動画です。失敗時の結末を一つ含みます。
 - [docs/preview.jpg](docs/preview.jpg) はタイトル画面です。
 - `src/round.js` に出現順、制限時間、得点判定、鹿の思考と真理をまとめました。
-- `src/body.js` と `src/deer.js` で断面形状から3Dの鹿を生成し、首や耳、あごを動かします。`src/world.js` がカメラとせんべいの飛行、`src/meadow.js` と `src/sky.js` が草原や光の輪を描きます。
+- `src/body.js` と `src/deer.js` で3頭の子鹿の体や角、耳を作り、`src/face.js` でまばたきやせんべいを食べたときの笑顔を表現します。`src/world.js` がカメラとせんべいの飛行、`src/meadow.js` と `src/sky.js` が草原や光の輪を描きます。
 - `src/main.js` と `src/audio.js` は入力、画面遷移、音を担当します。`src/template.html` と `src/style.css` は画面の構成とレイアウトです。
 
 ## 開発と動作確認

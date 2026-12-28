@@ -113,7 +113,11 @@ try {
     await p.evaluate((n) => window.renderStep(n), i);
     const frame = await p.screenshot({ type: 'jpeg', quality: 95 });
     if (!proc.stdin.write(frame)) await once(proc.stdin, 'drain');
-    if ([40, 163, 170, 180, 272, 300, 370].includes(i)) writeFileSync('verify/frame-' + i + '.jpg', frame);
+    if (i === 40) {
+      writeFileSync('preview.jpg', frame);
+      writeFileSync('docs/preview.jpg', frame);
+    }
+    if ([40, 163, 170, 180, 188, 193, 272, 300, 370].includes(i)) writeFileSync('verify/frame-' + i + '.jpg', frame);
   }
   proc.stdin.end();
   assert.equal((await exit)[0], 0);

@@ -169,7 +169,7 @@ export function sky(backCanvas, frontCanvas) {
     c.restore();
   }
   function burst(x, y, t, successful) {
-    for (let j = 0; j < (successful ? 21 : 8); j++) {
+    for (let j = 0; j < (successful ? 13 : 8); j++) {
       const a = Math.random() * TAU,
         v = (0.046 + 0.146 * Math.random()) * Math.min(w, h);
       bits.push({
@@ -177,11 +177,55 @@ export function sky(backCanvas, frontCanvas) {
         y,
         t,
         dx: v * Math.cos(a),
-        dy: v * Math.sin(a) - h * 0.078,
+        dy: v * Math.sin(a) + h * 0.03,
         life: 0.39 + Math.random() * 0.38,
         r: 2 + Math.random() * 4,
         star: successful && j % 3 === 0,
       });
+    }
+  }
+  // Separate the feedback from the face, so the smile stays visible while chewing.
+  const affection = [];
+  function hearts(x, y, unit, t) {
+    for (const side of [-1, 1])
+      affection.push({
+        x: x + side * 0.529 * unit,
+        y: y + 0.35 * unit,
+        t: t + (side < 0 ? 0.12 : 0.04),
+        side,
+        radius: Math.max(6, unit * (side < 0 ? 0.055 : 0.078)),
+      });
+  }
+  function drawHearts(c, t) {
+    for (let i = affection.length - 1; i >= 0; i--) {
+      const a = affection[i],
+        f = (t - a.t) / 0.82;
+      if (f > 1) {
+        affection.splice(i, 1);
+        continue;
+      }
+      if (f < 0) continue;
+      const r = a.radius * Math.min(1, f * 6) * (1 + 0.15 * Math.sin(f * PI * 2));
+      c.save();
+      c.translate(a.x + (1.4 * f + 0.44 * Math.sin(f * PI)) * a.side * r, a.y - r * 2.87 * f);
+      c.rotate(0.22 * a.side);
+      c.globalAlpha = Math.min(1, (1 - f) * 3.8);
+      const tint = c.createLinearGradient(0, -r, 0, r);
+      tint.addColorStop(0, '#ffb2ae');
+      tint.addColorStop(1, '#ff526f');
+      c.fillStyle = tint;
+      c.shadowColor = '#ff6283';
+      c.shadowBlur = r;
+      c.beginPath();
+      c.moveTo(0, r * 0.89);
+      c.bezierCurveTo(-0.26 * r, 0.69 * r, -1.09 * r, 0.06 * r, -r, -0.46 * r);
+      c.bezierCurveTo(-0.9 * r, -r, -0.24 * r, -r, 0, -0.46 * r);
+      c.bezierCurveTo(0.24 * r, -r, 0.9 * r, -r, r, -0.46 * r);
+      c.bezierCurveTo(1.09 * r, 0.06 * r, 0.26 * r, 0.69 * r, 0, r * 0.89);
+      c.fill();
+      c.shadowBlur = 0;
+      dot(c, -0.57 * r, -0.47 * r, 0.144 * r, '#fff2da');
+      c.restore();
     }
   }
   function finish(t) {
@@ -215,6 +259,7 @@ export function sky(backCanvas, frontCanvas) {
       c.restore();
     }
     c.globalAlpha = 1;
+    drawHearts(c, t);
   }
-  return { begin, aura, finish, burst, resize };
+  return { begin, aura, finish, burst, hearts, resize };
 }
