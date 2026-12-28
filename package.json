@@ -1,0 +1,27 @@
+{
+  "name": "satori-deer",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test verify/round.test.mjs",
+    "build": "node build.mjs",
+    "check": "node verify/play.mjs",
+    "preview": "node verify/preview.mjs",
+    "check:mobile": "node verify/play.mjs --mobile"
+  },
+  "type": "module",
+  "description": "鹿よ、悟るな。 3D browser mini-game",
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "1.1.0",
+    "@fontsource/shippori-mincho": "6.0.0",
+    "@fontsource/zen-kaku-gothic-new": "6.0.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "sharp": "0.33.5",
+    "subset-font": "2.10.0",
+    "three": "0.181.2"
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "3.5.3"
+  }
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>鹿よ、悟るな。｜SATORI</title>
+<meta name="description" content="奈良公園の鹿が宇宙の真理に気づきそう！ せんべいを投げて30秒間、3頭の鹿の気をそらす3Dミニゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="鹿よ、悟るな。｜SATORI">
+<meta property="og:description" content="宇宙の真理に近づく鹿を、鹿せんべいで止めよう。奈良公園を舞台にした30秒の3Dミニゲーム。">
+<meta property="og:url" content="https://tsurumakishunta.github.io/satori-deer/">
+<meta property="og:image" content="https://tsurumakishunta.github.io/satori-deer/preview.jpg">
+<meta property="og:image:alt" content="奈良の星空の下で、金色の光の輪を背に空を見上げる鹿">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080e25">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1330'/%3E%3Cpath fill='%23ffd994' d='M16 2Q17 14 28 16Q17 18 16 30Q15 18 4 16Q15 14 16 2'/%3E%3C/svg%3E">
+<style>__CSS__</style>
+</head>
+<body data-page="home">
+<svg width="0" height="0" class="defs" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="mark" viewBox="0 0 52 44">
+<g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+<path id="antler" d="M24 40Q20 38 20 30C17 24 10 30 5 21Q14 21 19 26C16 15 3 22 5 5M12 17Q4 10 13 2M17 20Q15 15 18 9M6 13Q2 12 1 8"/>
+<use href="#antler" transform="translate(52 0)scale(-1 1)"/>
+</g>
+<path fill="currentColor" d="M26 5Q27 15 33 16Q27 17 26 27Q25 17 19 16Q25 15 26 5M26 30l1.7 2.1L26 35l-1.7-2.9Z"/>
+</symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9.2h4l5-4.6v14.8l-5-4.6H3zm13 .2 5 5m0-5-5 5"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M2 9.2h4l5-4.6v14.8l-5-4.6H2zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14M16 5v14"/></symbol>
+<symbol id="start" viewBox="0 0 24 24"><path d="M6 4L20 12L6 20z" fill="currentColor"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 2.8v.2"/></symbol>
+<symbol id="loc" viewBox="0 0 24 24"><path d="M12 22C9 18 4.6 14 4.6 9a7.4 7.4 0 0 1 14.8 0C19.4 14 15 18 12 22z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="retry" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 5"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="diamond" viewBox="-12 -12 24 24"><path fill="currentColor" stroke="none" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12"/></symbol>
+</defs>
+</svg>
+<main id="game">
+<div id="land"></div><canvas id="sky"></canvas><canvas id="scene" aria-hidden="true"></canvas><canvas id="light"></canvas>
+<div class="shade"></div>
+<header id="top">
+  <div id="brand"><svg><use href="#mark"/></svg>SATORI</div>
+  <div id="tools">
+    <button class="round" id="sound" aria-label="音を消す" title="音を消す"><svg><use href="#volume"/></svg></button>
+    <button class="round" id="expand" aria-label="全画面" title="全画面"><svg><use href="#full"/></svg></button>
+    <button class="round" id="pauseBtn" aria-label="一時停止" title="一時停止"><svg><use href="#pause"/></svg></button>
+  </div>
+</header>
+<section id="home" class="side">
+  <h1>鹿よ、<br>悟るな。<span class="seal" aria-hidden="true">奈良</span></h1>
+  <div class="rule"><i></i><svg><use href="#diamond"/></svg><i></i></div>
+  <p>鹿が宇宙の真理に気づく前に、<br>せんべいを投げて<span class="gold">30秒間</span>、気をそらそう。</p>
+  <div class="actions">
+    <button id="startBtn" class="primary"><svg><use href="#start"/></svg>はじめる</button>
+    <button id="howBtn" class="plain"><svg><use href="#help"/></svg>遊び方</button>
+  </div>
+</section>
+<div id="location"><svg><use href="#loc"/></svg>奈良公園<span></span><em>NARA PARK</em></div>
+<section id="hud" hidden>
+  <div id="scoreBlock"><span>スコア</span><b id="score">0</b><strong id="combo"></strong></div>
+  <div id="timer"><div><svg><use href="#clock"/></svg><b id="seconds">30</b><span>秒</span></div><div class="track"><i id="timeBar"></i></div></div>
+  <div id="targets"></div>
+  <div id="hint">光った鹿をクリックして、せんべいを投げよう</div>
+  <div id="supply"><span>鹿せんべい</span><div id="stock"></div></div>
+  <div id="popup"></div>
+</section>
+<section id="result" class="side" hidden aria-live="polite">
+  <div class="flag" id="outcome"></div>
+  <h2 id="resultTitle"></h2>
+  <p id="quote"></p>
+  <div id="stats"><div>スコア<b id="points"></b></div><div>ベスト<b id="best"></b></div><div>止めた回数<b id="count"></b></div></div>
+  <div class="actions"><button class="primary" id="retryBtn"><svg><use href="#retry"/></svg>もう一度</button><button id="backBtn" class="plain">タイトルへ</button></div>
+</section>
+<dialog id="panel">
+  <button id="closeBtn" class="round" aria-label="閉じる"><svg><use href="#x"/></svg></button>
+  <svg class="crest"><use href="#mark"/></svg>
+  <section id="how">
+    <h2>遊び方</h2>
+    <p>奈良の鹿が、宇宙の真理に迫っています。</p>
+    <ol>
+      <li><span>一</span><div><b>頭のまわりに光の輪が出たら</b><br>頭上のゲージが満ちる前に止めよう。</div></li>
+      <li><span>二</span><div><b>鹿か吹き出しをクリック・タップ</b><br>せんべいで思考を中断。時間が経つとせんべいが補充されます。</div></li>
+      <li><span>三</span><div><b>30秒間、どの鹿にも悟らせない</b><br>連続で加点。悟る寸前ならさらに50点。</div></li>
+    </ol>
+    <small>キーボードでも左から 1・2・3 で投げられます。</small>
+    <button class="primary" id="readyBtn"><svg><use href="#start"/></svg>はじめる</button>
+  </section>
+  <section id="pauseMenu" hidden>
+    <h2>一時停止</h2><p>鹿も考えるのを休んでいます。</p>
+    <button class="primary" id="continueBtn"><svg><use href="#start"/></svg>再開する</button>
+    <button class="plain" id="redoBtn">はじめから</button>
+    <button class="plain" id="quitBtn">タイトルへ</button>
+  </section>
+</dialog>
+<div id="veil"></div>
+<div id="error" hidden>3Dの表示に失敗しました。WebGL 2 を有効にしたブラウザで開いてください。</div>
+</main>
+<script>__JS__</script>
+</body></html>

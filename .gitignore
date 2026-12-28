@@ -1,0 +1,10 @@
+/node_modules/
+/verify/*.jpg
+/sources/
+/index.html
+/preview.jpg
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
