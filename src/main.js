@@ -1,6 +1,7 @@
 import { makeWorld } from './world.js';
 import { Round, truths, CAPACITY, DURATION } from './round.js';
 import { soundEngine } from './audio.js';
+import { createGuide } from './guide.js';
 
 const $ = (id) => document.getElementById(id);
 const set = (id, v) => {
@@ -58,12 +59,19 @@ const stock = Array.from({ length: CAPACITY }, () => {
   return disc;
 });
 const pops = [];
+const guide = createGuide();
+const reading = () => $('panel').open && !$('how').hidden;
 const playable = () => !!round && !paused && !transition && !round.result;
-function showPanel(key) {
+function showPanel(key, section = 'rules') {
+  $('panel').classList.toggle('guide', key === 'how');
+  $('panel').setAttribute('aria-label', key === 'how' ? '遊び方と登場キャラクター' : '一時停止');
   $('how').hidden = key !== 'how';
   $('pauseMenu').hidden = key !== 'pause';
+  if (key === 'how') guide.open(section);
   $('panel').showModal();
-  (key === 'pause' ? $('continueBtn') : $('readyBtn')).focus({ preventScroll: true });
+  const first = key === 'pause' ? 'continueBtn' : section === 'cast' ? 'viewer' : 'readyBtn';
+  $(first).focus({ preventScroll: true });
+  $('panel').scrollTop = 0;
 }
 function pause() {
   if (!playable()) return;
@@ -168,6 +176,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('resize', () => {
   world.resize();
   if (paused) drawHud(world.draw(clock, 0, round, resultAge, pointer));
+  if (reading()) world.draw(clock, 0, round, resultAge, pointer);
 });
 window.addEventListener('pointermove', (e) => {
   pointer.x = (2 * e.clientX) / innerWidth - 1;
@@ -319,6 +328,10 @@ function animate(now) {
   last = now;
   if (paused || document.hidden) return;
   clock += dt;
+  if (reading()) {
+    guide.frame(clock, dt);
+    return;
+  }
   if (playable()) {
     round.step(dt);
     if (round.result) finish();
@@ -336,3 +349,4 @@ function animate(now) {
   }
 }
 requestAnimationFrame(animate);
+if (location.hash === '#characters') requestAnimationFrame(() => showPanel('how', 'cast'));

@@ -5,6 +5,7 @@
     "test": "node --test verify/round.test.mjs",
     "build": "node build.mjs",
     "check": "node verify/play.mjs",
+    "check:guide": "node verify/guide.mjs",
     "preview": "node verify/preview.mjs",
     "check:mobile": "node verify/play.mjs --mobile"
   },

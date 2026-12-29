@@ -177,6 +177,19 @@ export function makeWorld(canvas, under, over) {
       const mx = project(muzzle);
       spots[i] = { face, body, base, crown, muzzle, mx, unit };
       const intensity = menu ? 0.94 : ending ? (isAscended ? 1 : 0) : active ? 0.63 + p * 0.37 : f ? 0.32 : 0;
+      const arriving = f?.incoming ? shots.find((s) => s.target === f) : null;
+      const thought =
+        menu || f
+          ? {
+              menu,
+              id: i,
+              progress: p,
+              age: menu ? t : round.time - f.at + endAge,
+              seed: menu ? 0 : Math.floor(f.at * 4) + i * 3,
+              fade: ending ? 1 - ease(endAge / 0.72) : 1 - ease(arriving?.p ?? 0),
+              compact: portrait || w / h < 1.42,
+            }
+          : null;
       fx.aura(
         face.x,
         face.y - 0.046 * unit,
@@ -184,7 +197,8 @@ export function makeWorld(canvas, under, over) {
         t,
         intensity,
         menu || ending,
-        isAscended ? ascend : 0
+        isAscended ? ascend : 0,
+        thought
       );
     }
     discs.forEach((mesh, index) => {

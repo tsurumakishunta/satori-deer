@@ -1,3 +1,5 @@
+import { drawThought } from './thought.js';
+
 const PI = Math.PI,
   TAU = 2 * PI;
 function star(c, x, y, r, color, ratio = 0.65) {
@@ -130,7 +132,7 @@ export function sky(backCanvas, frontCanvas) {
     }
     back.globalAlpha = 1;
   }
-  function aura(x, y, r, t, intensity, large = false, rapture = 0) {
+  function aura(x, y, r, t, intensity, large = false, rapture = 0, thought = null) {
     const c = back;
     if (intensity <= 0.006 || r <= 1) return;
     c.save();
@@ -156,6 +158,7 @@ export function sky(backCanvas, frontCanvas) {
     }
     const size = ((r * 600) / 415) * (1 + 0.009 * Math.sin(t * 2));
     c.drawImage(halo, -size, -size, size * 2, size * 2);
+    if (thought) drawThought(c, r, thought);
     c.rotate(t * 0.145);
     for (let i = 0; i < 32; i++) {
       c.rotate(TAU / 32);

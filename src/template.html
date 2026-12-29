@@ -35,6 +35,9 @@
 <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 2.8v.2"/></symbol>
 <symbol id="loc" viewBox="0 0 24 24"><path d="M12 22C9 18 4.6 14 4.6 9a7.4 7.4 0 0 1 14.8 0C19.4 14 15 18 12 22z"/><circle cx="12" cy="9" r="2.5"/></symbol>
 <symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="orbit" viewBox="0 0 24 24"><path d="M9 7C4.8 7.6 2 9 2 11c0 2.4 4.5 4.2 10 4.2S22 13.4 22 11c0-2-2.8-3.4-7-4m-6 5 3 3.2L9 18.5"/></symbol>
+<symbol id="source" viewBox="0 0 24 24"><path d="M6 18 18 6H7m11 0v11"/></symbol>
 <symbol id="retry" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 5"/></symbol>
 <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
 <symbol id="diamond" viewBox="-12 -12 24 24"><path fill="currentColor" stroke="none" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12"/></symbol>
@@ -76,21 +79,56 @@
   <div id="stats"><div>スコア<b id="points"></b></div><div>ベスト<b id="best"></b></div><div>止めた回数<b id="count"></b></div></div>
   <div class="actions"><button class="primary" id="retryBtn"><svg><use href="#retry"/></svg>もう一度</button><button id="backBtn" class="plain">タイトルへ</button></div>
 </section>
-<dialog id="panel">
+<dialog id="panel" aria-label="遊び方と登場キャラクター">
   <button id="closeBtn" class="round" aria-label="閉じる"><svg><use href="#x"/></svg></button>
-  <svg class="crest"><use href="#mark"/></svg>
-  <section id="how">
-    <h2>遊び方</h2>
-    <p>奈良の鹿が、宇宙の真理に迫っています。</p>
-    <ol>
-      <li><span>一</span><div><b>頭のまわりに光の輪が出たら</b><br>頭上のゲージが満ちる前に止めよう。</div></li>
-      <li><span>二</span><div><b>鹿か吹き出しをクリック・タップ</b><br>せんべいで思考を中断。時間が経つとせんべいが補充されます。</div></li>
-      <li><span>三</span><div><b>30秒間、どの鹿にも悟らせない</b><br>連続で加点。悟る寸前ならさらに50点。</div></li>
-    </ol>
-    <small>キーボードでも左から 1・2・3 で投げられます。</small>
-    <button class="primary" id="readyBtn"><svg><use href="#start"/></svg>はじめる</button>
+  <section id="how" data-section="rules">
+    <nav class="guideTabs" aria-label="遊び方のメニュー">
+      <button id="rulesTab" aria-controls="rules" aria-pressed="true">遊び方</button>
+      <button id="castTab" aria-controls="cast fieldNotes" aria-pressed="false">登場キャラクター</button>
+    </nav>
+    <div id="rules">
+      <h2><svg class="crest"><use href="#mark"/></svg>遊び方</h2>
+      <p>奈良の鹿が、宇宙の真理に迫っています。</p>
+      <ol>
+        <li><span>一</span><div><b>光の輪と数式が現れたら</b><br>頭上のゲージが満ちる前に止めよう。</div></li>
+        <li><span>二</span><div><b>鹿か吹き出しをクリック・タップ</b><br>せんべいで思考を中断。せんべいは自動補充。</div></li>
+        <li><span>三</span><div><b>30秒間、どの鹿にも悟らせない</b><br>連続で加点。悟る寸前ならさらに50点。</div></li>
+      </ol>
+      <small>キーボードでも左から 1・2・3 で投げられます。</small>
+      <button class="primary" id="readyBtn"><svg><use href="#start"/></svg>はじめる</button>
+    </div>
+    <section id="cast" aria-labelledby="castTitle">
+      <h2 id="castTitle">登場キャラクター</h2>
+      <div id="habitat">
+        <canvas id="viewer" tabindex="0" aria-label="鹿の3Dビュー。ドラッグか矢印キーで回転、プラスとマイナスで拡大縮小、ホームキーでリセット"></canvas>
+        <div class="serial"><span id="castIndex">01</span> / 03</div>
+        <button class="round" id="previousDeer" aria-label="前の鹿"><svg><use href="#arrow"/></svg></button>
+        <button class="round" id="nextDeer" aria-label="次の鹿"><svg><use href="#arrow"/></svg></button>
+        <div class="cameraTools">
+          <button id="zoomOut" aria-label="縮小" title="縮小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button id="zoomIn" aria-label="拡大" title="拡大"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></svg></button>
+          <button id="resetView" aria-label="視点を戻す" title="視点を戻す"><svg><use href="#retry"/></svg></button>
+        </div>
+        <span class="turnHint"><svg><use href="#orbit"/></svg>ドラッグで回転</span>
+      </div>
+      <div class="identity" aria-live="polite" aria-atomic="true">
+        <h3 id="deerName"></h3>
+        <p id="deerQuote"></p>
+      </div>
+    </section>
+    <section id="fieldNotes" aria-label="奈良の鹿について">
+      <article>
+        <h3>国の天然記念物<a href="https://online.bunka.go.jp/heritages/detail/162848" target="_blank" rel="noopener noreferrer">文化庁<svg><use href="#source"/></svg></a></h3>
+        <p>奈良公園やその周辺に暮らす野生のニホンジカは、1957年9月18日に「奈良のシカ」として国の天然記念物に指定されました。</p>
+      </article>
+      <article>
+        <h3>神様の使い<a href="https://www.kasugataisha.or.jp/about/" target="_blank" rel="noopener noreferrer">春日大社<svg><use href="#source"/></svg></a></h3>
+        <p>春日大社には、<ruby>武甕槌命<rt>たけみかづちのみこと</rt></ruby>が白い鹿に乗って奈良へ来たという伝承があります。以来、鹿は神様の使いとして大切にされてきました。</p>
+      </article>
+    </section>
   </section>
   <section id="pauseMenu" hidden>
+    <svg class="crest"><use href="#mark"/></svg>
     <h2>一時停止</h2><p>鹿も考えるのを休んでいます。</p>
     <button class="primary" id="continueBtn"><svg><use href="#start"/></svg>再開する</button>
     <button class="plain" id="redoBtn">はじめから</button>

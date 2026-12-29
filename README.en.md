@@ -16,6 +16,12 @@ You can hold four crackers, and one replenishes every 1.08 seconds. Each interru
 
 Pause with the button at the top right, P or Esc. The game also pauses when you switch tabs. Your best score and sound preference stay in your browser if local storage is available.
 
+## Meet the deer
+
+[View Mikasa, Kasuga and Wakakusa in 3D](https://tsurumakishunta.github.io/satori-deer/#characters) or choose **遊び方** on the title screen. On smaller screens, select **登場キャラクター**. Use the side buttons to switch deer. Drag to rotate and tilt, then pinch, scroll or use the zoom buttons to get closer. With the viewer focused, use the arrow keys, + and −, or Home to reset.
+
+The names and thoughts are fictional. The guide also introduces [the national natural monument designation](https://online.bunka.go.jp/heritages/detail/162848) and [Kasuga Taisha’s account of the white deer](https://www.kasugataisha.or.jp/about/).
+
 ## Files
 
 - Download [docs/index.html](docs/index.html) to play offline. It contains the whole game.
@@ -23,6 +29,7 @@ Pause with the button at the top right, P or Esc. The game also pauses when you 
 - `src/round.js` controls timing, scoring and thoughts.
 - `src/body.js`, `src/mesh.js` and `src/face.js` model the sika deer’s body, legs, head and ears. `src/deer.js` builds the antlers and controls breathing, ear movements, blinking and chewing.
 - `src/pelt.js` and `src/fur.js` handle coat textures, individual hairs and lighting. `src/world.js` handles the camera and the flight of the crackers. `src/meadow.js` and `src/sky.js` draw the grass and celestial effects.
+- `src/thought.js` animates the equations and connected stars as each thought progresses. `src/guide.js` handles the interactive deer viewer.
 - `src/main.js` and `src/audio.js` handle input, state and sound. The interface is in `src/template.html` and `src/style.css`.
 
 ## Build and test
@@ -35,6 +42,7 @@ npm run build
 npm test
 npm run check
 npm run check:mobile
+npm run check:guide
 ```
 
 The browser tests use Chrome or Edge. Set the `CHROME` environment variable to the browser executable if needed. The portrait test emulates touch input at 390 × 844. Run `npm run preview` to regenerate the video.

@@ -82,6 +82,14 @@ const fragmentShader = `
         float chest=(1.-smoothstep(33.,80.,abs(rest.z)))*(1.-smoothstep(-443.,-286.,rest.x))*smoothstep(494.,678.,rest.y);
         vec2 uvChest=vec2(1173.+rest.z*1.72,804.+(765.-rest.y)*.65);
         base=mix(base,c*faceMap(uvChest),chest*.87);
+        // The pale rump extends either side of the short tail, with a dark border.
+        float rump=smoothstep(321.,395.,rest.x);
+        float rumpDistance=length(vec2(rest.z/104.,(rest.y-577.)/118.));
+        rumpDistance+=.046*(grain(floor(st*.51))-.5);
+        vec2 pale=vec2(1254.+rest.z*.135,372.-(rest.y-577.)*.32);
+        vec3 ivory=texture2D(coat,pale/size).rgb*c;
+        base*=1.-.46*rump*(1.-smoothstep(1.,1.19,rumpDistance));
+        base=mix(base,ivory,rump*(1.-smoothstep(.84,1.,rumpDistance)));
       }
     }else if(part==1){
       // Project the frontal nose and forehead into the side view. Restrict each
