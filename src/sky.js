@@ -132,8 +132,7 @@ export function sky(backCanvas, frontCanvas) {
     }
     back.globalAlpha = 1;
   }
-  function aura(x, y, r, t, intensity, large = false, rapture = 0, thought = null) {
-    const c = back;
+  function aura(x, y, r, t, intensity, large = false, rapture = 0, thought = null, c = back) {
     if (intensity <= 0.006 || r <= 1) return;
     c.save();
     c.translate(x, y);

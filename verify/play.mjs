@@ -63,6 +63,8 @@ try {
     if (state.result) break;
     if (state.live.length === 3 && !trio) {
       trio = true;
+      // Wait until all three sets of equations are visible, including the two over the meadow.
+      await p.waitForTimeout(710);
       await shot('final-wave');
     }
     if (!state.live.length || state.live[0].progress < 0.13) {

@@ -78,7 +78,7 @@ function formula(index, warm) {
   return plates.get(key);
 }
 
-// Branching points of light light up in sequence, like a thought taking shape.
+// Signals travel between stars as more branches appear.
 const nodes = [
   [-0.36, -0.25],
   [-0.55, -0.84],
@@ -170,13 +170,20 @@ function constellation(c, r, clock, power, alpha, id) {
   c.restore();
 }
 
-export function drawThought(c, r, { age, progress, id, seed, menu, fade, compact }) {
+export function drawThought(
+  c,
+  r,
+  { age, progress, id, seed, menu, fade, compact, left = Infinity, right = Infinity }
+) {
   const clock = menu ? age * 0.43 : age * (1 + progress * progress * 0.44);
   const power = menu ? 0.46 : progress;
   const strength = menu ? 0.72 : ease(age / 0.21) * fade;
   if (strength < 0.004) return;
   c.save();
   const span = compact ? 1.13 : menu ? 1.2 : 1.29;
+  const extent = (space) => min(r * span, max(0.35 * r, space - 0.34 * r));
+  const width = (extent(left) + extent(right)) / 2;
+  const center = (extent(right) - extent(left)) / 2;
   c.scale(1 + 0.25 * (1 - fade), 1 + 0.19 * (1 - fade));
   constellation(c, r * (compact ? 0.87 : 1), clock, power, strength * (0.7 + power * 0.28), id);
   c.globalCompositeOperation = 'source-over';
@@ -203,10 +210,10 @@ export function drawThought(c, r, { age, progress, id, seed, menu, fade, compact
       const sprite = formula(idx, lane !== 1);
       const z = 1 - 0.18 * u * u;
       const size = min(
-        ((compact ? 1.18 : 1.22) * r) / sprite.width,
+        min(width * 1.07, (compact ? 1.18 : 1.22) * r) / sprite.width,
         (max(14.8, r * (menu ? 0.135 : 0.178)) * z * zoom) / 46
       );
-      const dx = r * span * u,
+      const dx = center + width * u,
         dy = r * (height + slope * u + 0.095 * (u * u - 0.5));
       c.save();
       c.globalAlpha = strength * gain * brightness * (0.87 + 0.13 * power);

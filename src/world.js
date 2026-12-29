@@ -38,6 +38,33 @@ function cracker() {
   return () => new T.Mesh(geo, [crust, cap, cap]);
 }
 
+// In portrait the two closer heads are below the horizon. Draw their halos
+// over the transparent grass, with depth testing against the solid deer.
+function meadowHalo(scene) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const c = canvas.getContext('2d');
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.minFilter = T.LinearFilter;
+  map.generateMipmaps = false;
+  const sprite = new T.Sprite(new T.SpriteMaterial({ map, depthWrite: false, transparent: true }));
+  sprite.renderOrder = 2;
+  scene.add(sprite);
+  return {
+    sprite,
+    prepare(x, y, diameter) {
+      const k = canvas.width / diameter;
+      c.resetTransform();
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      c.setTransform(k, 0, 0, k, 256 - x * k, 256 - y * k);
+      c.globalCompositeOperation = 'lighter';
+      map.needsUpdate = true;
+      return c;
+    },
+  };
+}
+
 export function makeWorld(canvas, under, over) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -125,11 +152,13 @@ export function makeWorld(canvas, under, over) {
     field.time.value = t;
     fx.begin(t, ascend);
     const shots = round?.shots ?? [];
+    const halos = [];
     spots = [];
     for (let i = 0; i < 3; i++) {
       const d = deer[i],
         hero = i === focus;
       const { root } = d;
+      if (d.meadowHalo) d.meadowHalo.sprite.visible = false;
       const f = round?.focus[i],
         p = round?.progress(i) || 0;
       const active = f && !f.incoming;
@@ -190,16 +219,34 @@ export function makeWorld(canvas, under, over) {
               compact: portrait || w / h < 1.42,
             }
           : null;
-      fx.aura(
-        face.x,
-        face.y - 0.046 * unit,
-        unit * (menu ? (portrait ? 0.67 : 0.703) : ending ? 0.75 : 0.589 + p * 0.15),
-        t,
-        intensity,
-        menu || ending,
-        isAscended ? ascend : 0,
-        thought
-      );
+      const radius = unit * (menu ? (portrait ? 0.67 : 0.703) : ending ? 0.75 : 0.589 + p * 0.15);
+      if (intensity) halos.push({ i, x: face.x, y: face.y - 0.046 * unit, radius, intensity, thought });
+    }
+    for (const { i, x, y, radius, intensity, thought } of halos) {
+      let layer;
+      if (!menu && !ending && thought) {
+        thought.left = x;
+        thought.right = w - x;
+        // Keep formulae from neighboring heads on their own sides of the midline.
+        for (const other of spots) {
+          const offset = other.face.x - x;
+          if (Math.abs(other.face.y - y) > 2 * radius) continue;
+          if (offset < 0) thought.left = Math.min(thought.left, -offset / 2);
+          if (offset > 0) thought.right = Math.min(thought.right, offset / 2);
+        }
+        if (portrait && i !== 1) {
+          const plane = (deer[i].meadowHalo ??= meadowHalo(scene));
+          // Stay just behind the animal, in front of the distant blades of grass.
+          const root = deer[i].root;
+          const depth = eyeZ - root.position.z + 1.15 * root.scale.y,
+            diameter = 4.4 * radius;
+          plane.sprite.visible = true;
+          plane.sprite.position.copy(worldAt(x / w, y / h, depth));
+          plane.sprite.scale.setScalar((diameter * depth * fov) / h);
+          layer = plane.prepare(x, y, diameter);
+        }
+      }
+      fx.aura(x, y, radius, t, intensity, menu || ending, ascend, thought, layer);
     }
     discs.forEach((mesh, index) => {
       const shot = shots[index];
